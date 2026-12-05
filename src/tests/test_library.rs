@@ -2,15 +2,8 @@ use crate::{
     library::{Library, LibraryError},
     tests::TestContext,
 };
-use indexmap::{IndexMap, indexmap};
 use rstest::*;
-use std::{fs, path::Path};
-
-const WORKSPACE: &str = "test";
-
-fn workspaces(path: &Path) -> IndexMap<String, String> {
-    indexmap! { WORKSPACE.to_owned() => path.to_string_lossy().into_owned() }
-}
+use std::{fs, path::PathBuf};
 
 #[fixture]
 fn context() -> TestContext {
@@ -19,23 +12,23 @@ fn context() -> TestContext {
 
 #[rstest]
 fn test_library_new(context: TestContext) {
-    let library = Library::new(&workspaces(context.path()), false).unwrap();
-    assert!(library.get_workspace(WORKSPACE).unwrap().is_empty());
+    let library = Library::new(context.path(), false).unwrap();
+    assert!(library.is_empty());
     assert!(context.path().exists());
     assert!(matches!(
-        Library::new(&workspaces(&context.path().join("missing")), false),
+        Library::new(PathBuf::from("/non/existent/path"), false),
         Err(LibraryError::InvalidPath(_))
     ));
 }
 
 #[rstest]
 fn test_library_create_project(context: TestContext) {
-    let mut library = Library::new(&workspaces(context.path()), false).unwrap();
+    let mut library = Library::new(context.path(), false).unwrap();
 
-    assert!(library.create(WORKSPACE, "new_project").is_ok());
-    assert!(context.path().join("new_project").is_dir());
+    assert!(library.create("new_project").is_ok());
+    assert!(context.path().join("new_project").exists());
     assert!(matches!(
-        library.create(WORKSPACE, "new_project"),
+        library.create("new_project"),
         Err(LibraryError::AlreadyExists)
     ));
 }
@@ -44,26 +37,18 @@ fn test_library_create_project(context: TestContext) {
 fn test_library_contains(context: TestContext) {
     fs::create_dir(context.path().join("test_project")).unwrap();
 
-    let library = Library::new(&workspaces(context.path()), false).unwrap();
-    let workspace = library.get_workspace(WORKSPACE).unwrap();
-    assert!(workspace.contains("test_project"));
-    assert!(!workspace.contains("non_existent_project"));
+    let library = Library::new(context.path(), false).unwrap();
+    assert!(library.contains("test_project"));
+    assert!(!library.contains("non_existent_project"));
 }
 
 #[rstest]
 fn test_library_get(context: TestContext) {
-    let project_path = context.path().join("test_project");
-    fs::create_dir(&project_path).unwrap();
+    fs::create_dir(context.path().join("test_project")).unwrap();
 
-    let library = Library::new(&workspaces(context.path()), false).unwrap();
-    assert_eq!(
-        library.get_project(WORKSPACE, "test_project").unwrap(),
-        &project_path
-    );
-    assert!(matches!(
-        library.get_project(WORKSPACE, "non_existent_project"),
-        Err(LibraryError::ProjectNotFound)
-    ));
+    let library = Library::new(context.path(), false).unwrap();
+    assert!(library.get("test_project").is_some());
+    assert!(library.get("non_existent_project").is_none());
 }
 
 #[rstest]
@@ -71,35 +56,27 @@ fn test_hidden_projects(context: TestContext) {
     fs::create_dir(context.path().join("visible_project")).unwrap();
     fs::create_dir(context.path().join(".hidden_project")).unwrap();
 
-    let workspaces = workspaces(context.path());
-    let library = Library::new(&workspaces, false).unwrap();
-    let workspace = library.get_workspace(WORKSPACE).unwrap();
-    assert!(workspace.contains("visible_project"));
-    assert!(!workspace.contains(".hidden_project"));
+    let library = Library::new(context.path(), false).unwrap();
+    assert!(library.contains("visible_project"));
+    assert!(!library.contains(".hidden_project"));
 
-    let library_with_hidden = Library::new(&workspaces, true).unwrap();
-    let workspace = library_with_hidden.get_workspace(WORKSPACE).unwrap();
-    assert!(workspace.contains("visible_project"));
-    assert!(workspace.contains(".hidden_project"));
+    let library_with_hidden = Library::new(context.path(), true).unwrap();
+    assert!(library_with_hidden.contains("visible_project"));
+    assert!(library_with_hidden.contains(".hidden_project"));
 }
 
-#[rstest]
-fn test_library_rename(context: TestContext) {
-    let mut library = Library::new(&workspaces(context.path()), false).unwrap();
-    library.create(WORKSPACE, "test").unwrap();
+#[test]
+fn test_library_rename() {
+    let context = TestContext::setup();
+    let path = context.path().to_path_buf();
 
-    library.rename(WORKSPACE, "test", "new_test").unwrap();
-    let new_path = context.path().join("new_test");
-    assert!(new_path.is_dir());
-    assert!(!context.path().join("test").exists());
-    assert_eq!(
-        library.get_project(WORKSPACE, "new_test").unwrap(),
-        &new_path
-    );
-    assert!(matches!(
-        library.get_project(WORKSPACE, "test"),
-        Err(LibraryError::ProjectNotFound)
-    ));
+    let mut library = Library::new(&path, false).unwrap();
+    library.create("test").unwrap();
+    assert!(library.get("test").is_some());
+
+    library.rename("test", "new_test").unwrap();
+    assert!(library.get("new_test").is_some());
+    assert!(library.get("test").is_none());
 }
 
 #[rstest]

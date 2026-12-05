@@ -26,9 +26,6 @@ pub enum LibraryError {
     #[error("Project not found.")]
     ProjectNotFound,
 
-    #[error("Workspace not found.")]
-    WorkspaceNotFound,
-
     #[error("Invalid path to the projects directory: {0}.")]
     InvalidPath(String),
 
@@ -100,36 +97,26 @@ pub struct CloneOptions {
     pub name: Option<String>,
 }
 
-pub struct Workspace {
-    path: PathBuf,
-    projects: IndexMap<String, PathBuf>,
-}
-
-/// Manages projects across named workspaces.
+/// The Library struct manages a collection of projects in a specified directory.
 pub struct Library {
-    workspaces: IndexMap<String, Workspace>,
+    projects: IndexMap<String, PathBuf>,
+    base_path: PathBuf,
 }
 
 impl Library {
     /// Makes a new Library instance.
-    pub fn new(
-        workspaces: &IndexMap<String, String>,
-        display_hidden: bool,
-    ) -> Result<Self, LibraryError> {
-        let mut loaded_workspaces = IndexMap::new();
-        for (name, workspace_path) in workspaces {
-            let path = PathBuf::from(workspace_path);
-            if !path.is_dir() {
-                return Err(LibraryError::InvalidPath(
-                    path.to_string_lossy().to_string(),
-                ));
-            }
-            let projects = Self::collect_projects(&path, display_hidden)?;
-            loaded_workspaces.insert(name.to_owned(), Workspace { path, projects });
+    pub fn new(path: impl AsRef<Path>, display_hidden: bool) -> Result<Self, LibraryError> {
+        let path = path.as_ref();
+        if !path.is_dir() {
+            return Err(LibraryError::InvalidPath(
+                path.to_string_lossy().to_string(),
+            ));
         }
+        let projects = Self::collect_projects(path, display_hidden)?;
 
         Ok(Self {
-            workspaces: loaded_workspaces,
+            projects,
+            base_path: path.to_path_buf(),
         })
     }
 
@@ -172,11 +159,9 @@ impl Library {
         entry.path().is_dir() && !IGNORED_NAMES.contains(&name)
     }
 
-    /// Clones a Git repository into the specified workspace.
-    pub fn clone(&self, workspace: &str, options: &CloneOptions) -> Result<(), LibraryError> {
-        let workspace = self
-            .get_workspace(workspace)
-            .ok_or(LibraryError::WorkspaceNotFound)?;
+    /// Clones a Git repository into the library.
+    #[must_use = "result may indicate clone failure"]
+    pub fn clone(&self, options: &CloneOptions) -> Result<(), LibraryError> {
         let mut args = vec!["clone".to_string(), options.remote.clone()];
 
         if let Some(name) = &options.name {
@@ -191,7 +176,7 @@ impl Library {
         let launch_options = LaunchOptions {
             program: "git",
             args,
-            cwd: Some(&workspace.path),
+            cwd: Some(&self.base_path),
             fork_mode: false,
             quiet: false,
             env: None,
@@ -200,14 +185,11 @@ impl Library {
         launch_program(launch_options).map_err(|e| LibraryError::CloneFailed { source: e })
     }
 
-    /// Creates a new project directory in the specified workspace.
-    pub fn create(&mut self, workspace: &str, name: &str) -> Result<(), LibraryError> {
-        let workspace = self
-            .get_workspace_mut(workspace)
-            .ok_or(LibraryError::WorkspaceNotFound)?;
+    /// Creates a new project directory in the library.
+    pub fn create(&mut self, name: &str) -> Result<(), LibraryError> {
         validate_project_name(name)?;
 
-        let path = workspace.path.join(name);
+        let path = self.base_path.join(name);
         if path.exists() {
             return Err(LibraryError::AlreadyExists);
         }
@@ -221,85 +203,26 @@ impl Library {
             },
         };
 
-        workspace.projects.insert(name.to_string(), path);
+        self.projects.insert(name.to_string(), path);
         Ok(())
     }
 
-    pub fn get_workspace(&self, name: &str) -> Option<&Workspace> {
-        self.workspaces.get(name)
-    }
-
-    pub fn get_workspace_mut(&mut self, name: &str) -> Option<&mut Workspace> {
-        self.workspaces.get_mut(name)
-    }
-
-    pub fn get_workspaces(&self) -> &IndexMap<String, Workspace> {
-        &self.workspaces
-    }
-
-    pub fn get_project(&self, workspace: &str, name: &str) -> Result<&PathBuf, LibraryError> {
-        let ws = self
-            .workspaces
-            .get(workspace)
-            .ok_or(LibraryError::WorkspaceNotFound)?;
-        let project = ws.projects.get(name).ok_or(LibraryError::ProjectNotFound)?;
-        Ok(project)
-    }
-
-    /// Deletes a project directory from the specified workspace.
-    pub fn delete(&mut self, workspace: &str, name: &str) -> Result<(), LibraryError> {
-        let workspace = self
-            .get_workspace_mut(workspace)
-            .ok_or(LibraryError::WorkspaceNotFound)?;
-        let path = workspace.get(name).ok_or(LibraryError::ProjectNotFound)?;
-        fs::remove_dir_all(path)?;
-        workspace.projects.shift_remove(name);
-        Ok(())
-    }
-
-    /// Renames a project in the specified workspace.
-    pub fn rename(
-        &mut self,
-        workspace: &str,
-        old_name: &str,
-        new_name: &str,
-    ) -> Result<(), LibraryError> {
-        let workspace = self
-            .get_workspace_mut(workspace)
-            .ok_or(LibraryError::WorkspaceNotFound)?;
-        validate_project_name(new_name)?;
-
-        let old_path = workspace
-            .get(old_name)
-            .ok_or(LibraryError::ProjectNotFound)?;
-        let new_path = workspace.path.join(new_name);
-        if new_path.exists() {
-            return Err(LibraryError::AlreadyExists);
+    /// Deletes a project directory from the library.
+    pub fn delete(&mut self, name: &str) -> Result<(), LibraryError> {
+        if !self.projects.contains_key(name) {
+            return Err(LibraryError::ProjectNotFound);
         }
-
-        match fs::rename(old_path, &new_path) {
-            Ok(()) => {}
-            Err(e) => match e.kind() {
-                ErrorKind::NotFound => return Err(LibraryError::ProjectNotFound),
-                ErrorKind::PermissionDenied => return Err(LibraryError::PermissionDenied),
-                _ => return Err(LibraryError::IoError { source: e }),
-            },
-        };
-
-        workspace.projects.shift_remove(old_name);
-        workspace.projects.insert(new_name.to_string(), new_path);
-
+        fs::remove_dir_all(self.base_path.join(name))?;
+        self.projects.retain(|k, _| k != name);
         Ok(())
     }
-}
 
-impl Workspace {
-    /// Checks if a project with the given name exists in the workspace.
+    /// Checks if a project with the given name exists in the library.
     pub fn contains(&self, name: &str) -> bool {
         self.projects.contains_key(name)
     }
 
-    /// Returns all project names in the workspace.
+    /// Returns a vector of all project names in the library.
     pub fn get_names(&self) -> Vec<&String> {
         self.projects.keys().collect()
     }
@@ -309,13 +232,42 @@ impl Workspace {
         self.projects.get(name)
     }
 
-    /// Returns a reference to the workspace's project map.
+    /// Returns a reference to a map of all projects in the library.
     pub fn get_all(&self) -> &IndexMap<String, PathBuf> {
         &self.projects
     }
 
-    /// Checks if the workspace has no projects.
+    /// Checks if the library has no projects.
     pub fn is_empty(&self) -> bool {
         self.projects.is_empty()
+    }
+
+    /// Renames a project in the library.
+    pub fn rename(&mut self, old_name: &str, new_name: &str) -> Result<(), LibraryError> {
+        validate_project_name(new_name)?;
+
+        let old_path = self.base_path.join(old_name);
+        if !old_path.exists() {
+            return Err(LibraryError::ProjectNotFound);
+        }
+
+        let new_path = self.base_path.join(new_name);
+        if new_path.exists() {
+            return Err(LibraryError::AlreadyExists);
+        }
+
+        match fs::rename(old_path, &new_path) {
+            Ok(()) => {}
+            Err(e) => match e.kind() {
+                ErrorKind::PermissionDenied => return Err(LibraryError::PermissionDenied),
+                _ => return Err(LibraryError::IoError { source: e }),
+            },
+        };
+
+        // Using swap_remove because I dont think it will matter not only in tests.
+        self.projects.swap_remove(old_name);
+        self.projects.insert(new_name.to_string(), new_path);
+
+        Ok(())
     }
 }
