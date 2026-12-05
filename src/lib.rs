@@ -1,4 +1,3 @@
-pub mod autocomplete;
 pub mod backup;
 pub mod blueprints;
 pub mod cli;

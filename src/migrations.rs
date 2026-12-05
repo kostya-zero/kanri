@@ -11,7 +11,11 @@ pub fn migrate_config(value: &mut toml::Value) -> Result<bool, ConfigError> {
             migrate_v1_to_v2(value)?;
             Ok(true)
         }
-        "2" => Ok(false),
+        "2" => {
+            migrate_v2_to_v3(value)?;
+            Ok(true)
+        }
+        "3" => Ok(false),
         _ => Err(ConfigError::BadConfiguration(format!(
             "unknown configuration version: {}",
             version
@@ -34,5 +38,14 @@ fn migrate_v1_to_v2(value: &mut toml::Value) -> Result<(), ConfigError> {
 
     root.insert("version".to_string(), toml::Value::String("2".to_string()));
 
+    Ok(())
+}
+
+fn migrate_v2_to_v3(value: &mut toml::Value) -> Result<(), ConfigError> {
+    let root = value.as_table_mut().ok_or_else(|| {
+        ConfigError::BadConfiguration("configuration root must be a table".to_string())
+    })?;
+    root.remove("autocomplete");
+    root.insert("version".to_string(), toml::Value::String("3".to_string()));
     Ok(())
 }

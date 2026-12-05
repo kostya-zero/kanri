@@ -8,7 +8,7 @@ use std::{
 };
 use thiserror::Error;
 
-const CONFIG_VERSION: &str = "2";
+const CONFIG_VERSION: &str = "3";
 const PROJECTS_DIRECTORY_NAMES: [&str; 13] = [
     "Projects",
     "Code",
@@ -75,7 +75,6 @@ pub struct Config {
     pub options: GeneralOptions,
     pub profiles: IndexMap<String, Profile>,
     pub recent: RecentOptions,
-    pub autocomplete: AutocompleteOptions,
 }
 
 impl Default for Config {
@@ -103,7 +102,6 @@ impl Default for Config {
             options: GeneralOptions::default(),
             profiles,
             recent: RecentOptions::default(),
-            autocomplete: AutocompleteOptions::default(),
         }
     }
 }

@@ -4,7 +4,6 @@ use indexmap::IndexMap;
 use std::{fs, time::Duration};
 
 use crate::{
-    autocomplete,
     backup::{Backup, load_backup, save_backup},
     blueprints::{engine::BlueprintEngine, storage::Blueprints},
     cli::{BackupArgs, CloneArgs, ImportArgs, ListArgs, NewArgs, OpenArgs, RemoveArgs, RenameArgs},
@@ -16,19 +15,11 @@ use crate::{
     terminal::{ask_dialog, generate_progress, is_terminal},
 };
 
-fn resolve_project_name(
-    project_name: &str,
-    config: &Config,
-    projects: &Library,
-    skip: bool,
-) -> Option<String> {
+fn resolve_project_name(project_name: &str, config: &Config) -> String {
     if project_name == "-" && config.recent.enabled {
-        Some(config.recent.recent_project.clone())
-    } else if config.autocomplete.enabled && !skip {
-        let projects_list: Vec<&str> = projects.get_names().iter().map(|i| i.as_str()).collect();
-        autocomplete::autocomplete(project_name, &projects_list, config)
+        config.recent.recent_project.clone()
     } else {
-        Some(project_name.to_string())
+        project_name.to_string()
     }
 }
 
@@ -106,8 +97,7 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
         config.options.display_hidden,
     )?;
 
-    let name = resolve_project_name(&args.name, &config, &projects, args.skip_autocomplete)
-        .ok_or_else(|| anyhow!("Project not found."))?;
+    let name = resolve_project_name(&args.name, &config);
 
     let Some(path) = projects.get(&name) else {
         return Err(anyhow!("Project not found."));
@@ -239,8 +229,7 @@ pub fn handle_remove(args: RemoveArgs) -> Result<()> {
     )?;
 
     let project_name = if !args.yes {
-        resolve_project_name(&args.name, &config, &projects, false)
-            .ok_or_else(|| anyhow!("Project not found."))?
+        resolve_project_name(&args.name, &config)
     } else {
         args.name
     };

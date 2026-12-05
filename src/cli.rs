@@ -105,10 +105,6 @@ pub struct OpenArgs {
     /// Display the path to the project instead of opening it.
     #[arg(short, long)]
     pub path: bool,
-
-    /// Disable autocomplete. Usable for integrations.
-    #[arg(long)]
-    pub skip_autocomplete: bool,
 }
 
 #[derive(Args)]
