@@ -1,11 +1,10 @@
 use anyhow::{Result, bail};
 
 use crate::{
-    cli::RecentArgs,
+    cli::{ConfigResetArgs, RecentArgs},
     config::Config,
     platform, print_done,
     program::{LaunchOptions, launch_program},
-    terminal::ask_dialog,
 };
 
 pub fn handle_path() -> Result<()> {
@@ -64,15 +63,14 @@ pub fn handle_recent(args: RecentArgs) -> Result<()> {
     Ok(())
 }
 
-pub fn handle_reset() -> Result<()> {
+pub fn handle_reset(args: ConfigResetArgs) -> Result<()> {
     let path = platform::config_file();
     let mut config = Config::load(&path).unwrap_or_default();
-    if ask_dialog("Reset your current configuration?", false, true)? {
-        config.reset();
-        config.save(path)?;
-        print_done!("Configuration has been reseted.");
-    } else {
-        print_done!("Aborted.");
+    if !args.yes {
+        bail!("Pass `--yes` to confirm configuration reset.");
     }
+    config.reset();
+    config.save(path)?;
+    print_done!("Configuration has been reseted.");
     Ok(())
 }

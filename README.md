@@ -87,10 +87,7 @@ Use `kanri open -` to open the most recent project when recent project tracking 
 ```shell
 kanri rename old-name new-name
 
-# Prompts for confirmation in interactive terminals.
-kanri remove bookshelf
-
-# Required for non-interactive removal.
+# Confirm project removal with --yes.
 kanri remove bookshelf --yes
 ```
 
@@ -101,7 +98,7 @@ With `--yes`, the name is used as is: recent project (`-`) and autocomplete are 
 Profiles control which editor and shell Kanri uses.
 
 ```shell
-kanri profiles new
+kanri profiles new work code bash
 kanri profiles list
 kanri profiles get default
 kanri profiles set default
@@ -120,7 +117,7 @@ kanri backup
 kanri backup ./backup.json
 
 # Restore from a backup. This overwrites the current configuration.
-kanri import ./backup.json
+kanri import ./backup.json --yes
 ```
 
 ### Quick help

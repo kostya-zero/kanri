@@ -68,7 +68,7 @@ kanri config recent
 kanri config recent --clear
 
 # Reset configuration to defaults.
-kanri config reset
+kanri config reset --yes
 ```
 
 ## Parameters

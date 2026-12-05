@@ -191,7 +191,14 @@ pub enum ConfigCommands {
     Recent(RecentArgs),
 
     /// Reset your configuration.
-    Reset,
+    Reset(ConfigResetArgs),
+}
+
+#[derive(Args)]
+pub struct ConfigResetArgs {
+    /// Confirm configuration reset.
+    #[arg(long)]
+    pub yes: bool,
 }
 
 #[derive(Args)]
@@ -204,7 +211,7 @@ pub struct RecentArgs {
 #[derive(Subcommand)]
 pub enum ProfilesCommands {
     /// Create new profile.
-    New,
+    New(ProfilesNewArgs),
 
     /// Set profile as default.
     Set {
@@ -223,6 +230,25 @@ pub enum ProfilesCommands {
 
     /// Remove profile.
     Remove(ProfilesRemoveArgs),
+}
+
+#[derive(Args)]
+pub struct ProfilesNewArgs {
+    /// The name for new profile
+    #[arg(value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    pub name: String,
+
+    /// The editor to use.
+    #[arg(value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    pub editor: String,
+
+    /// The shell to use.
+    #[arg(value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    pub shell: String,
+
+    /// Launch editor in fork mode.
+    #[arg(long)]
+    pub fork_editor: bool,
 }
 
 #[derive(Args)]

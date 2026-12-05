@@ -12,7 +12,7 @@ use crate::{
     platform::{self},
     print_done, print_error, print_title,
     program::{LaunchOptions, launch_program},
-    terminal::{ask_dialog, generate_progress, is_terminal},
+    terminal::{generate_progress, is_terminal},
 };
 
 fn resolve_project_name(project_name: &str, config: &Config) -> String {
@@ -234,21 +234,8 @@ pub fn handle_remove(args: RemoveArgs) -> Result<()> {
         args.name
     };
 
-    if !is_terminal() && !args.yes {
-        return Err(anyhow!(
-            "Confirmation with `--yes` is required for non-interactive sessions."
-        ));
-    }
-
-    if !args.yes
-        && !ask_dialog(
-            &format!("Do you want to delete '{}'?", project_name),
-            false,
-            false,
-        )?
-    {
-        print_done!("Canceled.");
-        return Ok(());
+    if !args.yes {
+        bail!("Pass `--yes` flag to confirm.");
     }
 
     let spinner = generate_progress().with_message("Removing project...");
@@ -286,15 +273,10 @@ pub fn handle_backup(args: BackupArgs) -> Result<()> {
 }
 
 pub fn handle_import(args: ImportArgs) -> Result<()> {
-    if !args.yes
-        && !ask_dialog(
-            "This action will overwrite your current configuration and will overwrite existing blueprints. Continue?",
-            false,
-            true,
-        )?
-    {
-        print_done!("Aborting.");
-        return Ok(());
+    if !args.yes {
+        bail!(
+            "Pass `--yes` flag to confirm since this action will overwrite your current configuration and blueprints."
+        );
     }
 
     let backup = load_backup(args.file)?;

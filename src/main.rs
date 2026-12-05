@@ -65,10 +65,10 @@ fn main() {
             ConfigCommands::Path => config::handle_path(),
             ConfigCommands::Edit => config::handle_edit(),
             ConfigCommands::Recent(args) => config::handle_recent(args),
-            ConfigCommands::Reset => config::handle_reset(),
+            ConfigCommands::Reset(args) => config::handle_reset(args),
         },
         Commands::Profiles { command } => match command {
-            ProfilesCommands::New => profiles::handle_new(),
+            ProfilesCommands::New(args) => profiles::handle_new(args),
             ProfilesCommands::Set { name } => profiles::handle_set(&name),
             ProfilesCommands::Get { name } => profiles::handle_get(&name),
             ProfilesCommands::List => profiles::handle_list(),

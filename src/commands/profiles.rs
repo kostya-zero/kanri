@@ -2,53 +2,32 @@ use anyhow::{Result, bail};
 use colored::Colorize;
 
 use crate::{
-    cli::ProfilesRemoveArgs,
+    cli::{ProfilesNewArgs, ProfilesRemoveArgs},
     config::{Config, Profile, fork_editor_program},
     platform, print_done, print_title,
-    terminal::{ask_dialog, ask_string_dialog},
 };
 
-pub fn handle_new() -> Result<()> {
+pub fn handle_new(args: ProfilesNewArgs) -> Result<()> {
     let config_path = platform::config_file();
     let mut config = Config::load(&config_path)?;
 
-    let profile_name = ask_string_dialog("Name for new profile?", true)?;
-    if profile_name.is_empty() {
-        bail!("Profile name can't be empty.");
-    }
-
-    if config.is_profile_exist(&profile_name) {
+    if config.is_profile_exist(&args.name) {
         bail!("Profile with the same name already exists.")
     }
 
-    let editor = ask_string_dialog("Which editor you want to assign (program name)?", true)?;
-
-    if editor.is_empty() {
-        bail!("Editor name is empty.")
-    }
-
-    let (editor, editor_args, editor_fork_mode) = match fork_editor_program(&editor) {
+    let (editor, editor_args, editor_fork_mode) = match fork_editor_program(&args.editor) {
         Some(program) => (program, vec![".".to_string()], true),
-        None => {
-            let fork_mode = ask_dialog("Do you want to run your editor forked?", false, true)?;
-            (editor, Vec::new(), fork_mode)
-        }
+        None => (args.editor, Vec::new(), args.fork_editor),
     };
-
-    let shell = ask_string_dialog("Which shell you want to assign (program name)?", true)?;
-
-    if shell.is_empty() {
-        bail!("Shell name is empty.")
-    }
 
     let profile = Profile {
         editor,
         editor_fork_mode,
         editor_args,
-        shell,
+        shell: args.shell,
     };
 
-    config.profiles.insert(profile_name, profile);
+    config.profiles.insert(args.name, profile);
     config.save(config_path)?;
 
     print_done!("Your profile has been saved. You can edit it in your configuration file.");
@@ -113,9 +92,8 @@ pub fn handle_remove(args: ProfilesRemoveArgs) -> Result<()> {
         bail!("Select another profile first before you can delete current one.")
     }
 
-    if !args.yes && !ask_dialog("Do you want to delete this profile?", false, false)? {
-        print_done!("Aborted");
-        return Ok(());
+    if !args.yes {
+        bail!("Pass `--yes` to confirm profile removal.");
     }
 
     config.profiles.shift_remove(&args.name);

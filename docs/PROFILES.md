@@ -43,8 +43,8 @@ For recognized editors — `code`, `code-insiders`, `codium`, `code-oss`, `curso
 ## Managing profiles from the CLI
 
 ```shell
-# Create a profile interactively.
-kanri profiles new
+# Create a profile with an editor and shell.
+kanri profiles new work code bash
 
 # List profiles. The current profile is marked.
 kanri profiles list
@@ -55,10 +55,7 @@ kanri profiles get default
 # Set active profile.
 kanri profiles set default
 
-# Remove a profile with confirmation.
-kanri profiles remove old-profile
-
-# Remove without prompting.
+# Confirm profile removal with --yes.
 kanri profiles remove old-profile --yes
 ```
 
