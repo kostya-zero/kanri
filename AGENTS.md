@@ -10,7 +10,6 @@ Kanri is a workspace manager CLI. It has functionality to manage projects and cr
 - `src/commands` - Handlers for CLI commands.
 - `src/tests` - Integration tests.
 - `src/autocomplete.rs` - Logic for autocomplete feature.
-- `src/backup.rs` - Logic to load and save backups.
 - `src/cli.rs` - CLI parsing.
 - `src/config.rs` - Configuration structure and save/load logic.
 - `src/lib.rs` - Just a lot of `mod`.

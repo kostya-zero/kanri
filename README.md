@@ -105,19 +105,6 @@ kanri profiles remove old-profile --yes
 
 See [Profiles](docs/PROFILES.md).
 
-### Backup and import
-
-```shell
-# Save config and blueprints to kanri_backup.json.
-kanri backup
-
-# Save to a custom file.
-kanri backup ./backup.json
-
-# Restore from a backup. This overwrites the current configuration.
-kanri import ./backup.json --yes
-```
-
 ### Quick help
 
 ```shell
