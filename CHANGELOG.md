@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-TBW
+- Added named workspaces. Configure them in `[workspaces]` and pass the workspace as the first argument to `new`, `clone`, `open`, `rename`, and `remove`. These commands load only the selected workspace, so an unavailable workspace does not block commands targeting another one.
+- Configuration now uses schema version 3. Migrating a version 2 config preserves the configured project directory as a named workspace. New configs discover all matching workspace directories under the home directory.
+- `kanri list` now groups projects by workspace. `--plain` replaces `--pure` and prints one `workspace/project` per line.
+- Removed project name autocomplete and recent-project tracking, including `--skip-autocomplete`, `kanri open -`, and `kanri config recent`.
+- Removed interactive prompts. `kanri profiles new <name> <editor> <shell>` takes its settings as arguments and accepts `--fork-editor`. Project removal, profile removal, and configuration reset now require `--yes`.
+- Removed the built-in configuration and blueprint backup system, including `kanri backup` and `kanri import`.
+- Updated dependencies and moved `tempfile` to dev-dependencies.
 
 ## 0.12.0
 
