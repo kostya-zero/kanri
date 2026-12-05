@@ -1,12 +1,10 @@
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Result, anyhow, bail, ensure};
 use colored::Colorize;
-use indexmap::IndexMap;
-use std::{fs, time::Duration};
+use std::time::Duration;
 
 use crate::{
-    backup::{Backup, load_backup, save_backup},
     blueprints::{engine::BlueprintEngine, storage::Blueprints},
-    cli::{BackupArgs, CloneArgs, ImportArgs, ListArgs, NewArgs, OpenArgs, RemoveArgs, RenameArgs},
+    cli::{CloneArgs, ListArgs, NewArgs, OpenArgs, RemoveArgs, RenameArgs},
     config::Config,
     library::{CloneOptions, Library, LibraryError},
     platform::{self},
@@ -207,68 +205,6 @@ pub fn handle_remove(args: RemoveArgs) -> Result<()> {
     result?;
 
     print_done!("Project '{}' has been removed.", args.name);
-    Ok(())
-}
-
-pub fn handle_backup(args: BackupArgs) -> Result<()> {
-    // Load config
-    let config = Config::load(platform::config_file())?;
-
-    // Load blueprints
-    let blueprints = Blueprints::load_from_path(&platform::blueprints_dir())?;
-    let mut blueprints_map: IndexMap<String, String> = IndexMap::new();
-
-    for name in blueprints.get_blueprints() {
-        blueprints_map.insert(format!("{name}.lua"), Blueprints::read(name)?);
-    }
-
-    let backup_file_path = args.output_file.unwrap_or("kanri_backup.json".to_string());
-
-    let backup = Backup {
-        config: toml::Value::try_from(config)?,
-        blueprints: blueprints_map,
-    };
-    save_backup(&backup_file_path, backup)?;
-    print_done!("Backup saved to `{backup_file_path}`.");
-    Ok(())
-}
-
-pub fn handle_import(args: ImportArgs) -> Result<()> {
-    if !args.yes {
-        bail!(
-            "Pass `--yes` flag to confirm since this action will overwrite your current configuration and blueprints."
-        );
-    }
-
-    let backup = load_backup(args.file)?;
-
-    // Validate everything before writing, so a broken backup leaves the current setup untouched.
-    let (config, _) = Config::from_value(backup.config)?;
-    let mut blueprints = Vec::with_capacity(backup.blueprints.len());
-    for (name, content) in &backup.blueprints {
-        let path = Blueprints::path(name)
-            .with_context(|| format!("Invalid blueprint name '{name}' in backup"))?;
-        blueprints.push((name, path, content));
-    }
-
-    let mut failed_blueprints: Vec<&str> = Vec::new();
-    for (name, path, content) in blueprints {
-        if let Err(e) = fs::write(&path, content) {
-            print_error!("Failed to write blueprint '{}': {}", name, e);
-            failed_blueprints.push(name);
-        }
-    }
-
-    // The config goes last so it's only replaced when all blueprints were imported.
-    ensure!(
-        failed_blueprints.is_empty(),
-        "Failed to import {} blueprint(s): {}. Configuration was not changed.",
-        failed_blueprints.len(),
-        failed_blueprints.join(", ")
-    );
-    config.save(platform::config_file())?;
-
-    print_done!("Backup has been imported.");
     Ok(())
 }
 

@@ -72,8 +72,6 @@ fn main() {
             ProfilesCommands::List => profiles::handle_list(),
             ProfilesCommands::Remove(args) => profiles::handle_remove(args),
         },
-        Commands::Backup(args) => root::handle_backup(args),
-        Commands::Import(args) => root::handle_import(args),
         Commands::Zen => root::handle_zen(),
     };
 

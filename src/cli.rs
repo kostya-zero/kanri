@@ -59,12 +59,6 @@ pub enum Commands {
         command: ProfilesCommands,
     },
 
-    /// Backup configuration and blueprints into a file.
-    Backup(BackupArgs),
-
-    /// Import the configuration and blueprints from backup file. Will overwrite the current ones.
-    Import(ImportArgs),
-
     /// Display the Zen of Kanri.
     Zen,
 }
@@ -145,12 +139,6 @@ pub struct RemoveArgs {
     /// Confirm the removal.
     #[arg(short, long)]
     pub yes: bool,
-}
-
-#[derive(Args)]
-pub struct BackupArgs {
-    /// The path where to write backup file.
-    pub output_file: Option<String>,
 }
 
 #[derive(Args)]
