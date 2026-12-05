@@ -71,6 +71,9 @@ pub enum Commands {
 
 #[derive(Args)]
 pub struct NewArgs {
+    /// Workspace to create project in.
+    pub workspace: String,
+
     /// Name for a new project.
     pub name: String,
 
@@ -81,6 +84,8 @@ pub struct NewArgs {
 
 #[derive(Args)]
 pub struct CloneArgs {
+    /// Workspace to clone project to.
+    pub workspace: String,
     /// URL of repository to clone.
     pub remote: String,
 
@@ -95,6 +100,9 @@ pub struct CloneArgs {
 
 #[derive(Args)]
 pub struct OpenArgs {
+    /// Workspace to use.
+    pub workspace: String,
+
     /// Name of the project to open.
     pub name: String,
 
@@ -111,11 +119,14 @@ pub struct OpenArgs {
 pub struct ListArgs {
     /// Display list without styling
     #[arg(short, long)]
-    pub pure: bool,
+    pub plain: bool,
 }
 
 #[derive(Args)]
 pub struct RenameArgs {
+    /// Workspace to use.
+    pub workspace: String,
+
     /// Old project name.
     pub old_name: String,
 
@@ -125,6 +136,9 @@ pub struct RenameArgs {
 
 #[derive(Args)]
 pub struct RemoveArgs {
+    /// Workspace to use.
+    pub workspace: String,
+
     /// Name of the project to remove.
     pub name: String,
 
@@ -187,9 +201,6 @@ pub enum ConfigCommands {
     /// Get path to the configuration file.
     Path,
 
-    /// Get the recent project name.
-    Recent(RecentArgs),
-
     /// Reset your configuration.
     Reset(ConfigResetArgs),
 }
@@ -199,13 +210,6 @@ pub struct ConfigResetArgs {
     /// Confirm configuration reset.
     #[arg(long)]
     pub yes: bool,
-}
-
-#[derive(Args)]
-pub struct RecentArgs {
-    /// Clear the recent project.
-    #[arg(short, long)]
-    pub clear: bool,
 }
 
 #[derive(Subcommand)]

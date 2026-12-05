@@ -38,7 +38,6 @@ fn print_version() {
 
 fn main() {
     let cli = Cli::parse();
-
     if cli.version {
         print_version();
         return;
@@ -64,7 +63,6 @@ fn main() {
         Commands::Config { command } => match command {
             ConfigCommands::Path => config::handle_path(),
             ConfigCommands::Edit => config::handle_edit(),
-            ConfigCommands::Recent(args) => config::handle_recent(args),
             ConfigCommands::Reset(args) => config::handle_reset(args),
         },
         Commands::Profiles { command } => match command {

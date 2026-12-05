@@ -52,11 +52,11 @@ Blueprint names must not contain path separators. All blueprint commands and `ka
 
 ## Using a blueprint
 
-Pass a blueprint to `kanri new` with `--blueprint` or `-b`:
+Pass a blueprint to `kanri new` with `--blueprint` or `-b`. These examples create a project in the `projects` workspace.
 
 ```shell
-kanri new my-app --blueprint rust
-kanri new my-app -b rust
+kanri new projects my-app --blueprint rust
+kanri new projects my-app -b rust
 ```
 
 Kanri creates the project directory, then runs the blueprint inside that directory. If the blueprint cannot be found or the Lua script fails, Kanri reports the error and removes the newly created project directory.

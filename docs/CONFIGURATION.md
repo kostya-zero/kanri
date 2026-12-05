@@ -1,6 +1,6 @@
 # Configuration Manual
 
-Kanri uses a TOML configuration file to decide where projects are stored, which profile is active, and how autocomplete/recent-project behavior works.
+Kanri uses a TOML configuration file to define workspaces and select the active editor and shell profile.
 
 ## Configuration file
 
@@ -28,10 +28,13 @@ Kanri generates defaults from your environment where possible, including `VISUAL
 The generated values depend on your platform and environment. This example shows the schema; replace the editor and shell values with programs available on your machine.
 
 ```toml
-version = "2"
+version = "3"
+
+[workspaces]
+projects = "/home/user/Projects"
+work = "/home/user/Work"
 
 [options]
-projects_directory = "/home/user/Projects"
 current_profile = "default"
 display_hidden = false
 
@@ -40,14 +43,6 @@ editor = "code"
 editor_args = ["."]
 editor_fork_mode = true
 shell = "bash"
-
-[recent]
-enabled = true
-recent_project = ""
-
-[autocomplete]
-enabled = true
-always_accept = true
 ```
 
 Configuration uses strict keys. Unknown fields are rejected.
@@ -61,12 +56,6 @@ kanri config edit
 # Print the config path.
 kanri config path
 
-# Print the most recent project.
-kanri config recent
-
-# Clear the recent project.
-kanri config recent --clear
-
 # Reset configuration to defaults.
 kanri config reset --yes
 ```
@@ -77,25 +66,22 @@ kanri config reset --yes
 
 Configuration schema version. Kanri uses this to run automatic migrations when possible.
 
+### Workspaces
+
+Each key names a workspace, and its value is the path to an existing directory containing projects. Pass the workspace name before the project name, as in `kanri open projects bookshelf`. Use `kanri list` to see projects grouped by workspace, or `kanri list --plain` to print one `workspace/project` per line.
+
+When generating defaults, Kanri looks for existing directories named `Projects`, `Code`, `Dev`, `Development`, `Workspace`, `Workspaces`, `Work`, `Repos`, `Repositories`, `Source`, `Sources`, `Git`, or `GitHub` directly under your home directory. Each match becomes a workspace with a lowercase name. If none exists, the default config points the `projects` workspace at `$HOME/Projects`.
+
+When migrating a version 2 config, Kanri keeps the configured project directory as a workspace named after the directory. It uses `projects` if the path has no final component.
+
 ### `[options]`
 
-- `projects_directory` - Directory containing your project folders. By default, Kanri uses the first existing directory named `Projects`, `Code`, `Dev`, `Development`, `Workspace`, `Workspaces`, `Work`, `Repos`, `Repositories`, `Source`, `Sources`, `Git`, or `GitHub` next to your home directory. If none exists, it uses `$HOME/Projects`.
 - `current_profile` - Name of the active profile in `[profiles]`.
 - `display_hidden` - Whether directories whose names start with `.` are listed as projects. Defaults to `false`.
 
 ### `[profiles]`
 
 Profiles configure editor and shell behavior. See [Profiles](PROFILES.md).
-
-### `[recent]`
-
-- `enabled` - Enables recent project tracking. Defaults to `true`.
-- `recent_project` - Name of the most recently opened project. Use `kanri open -` to open it.
-
-### `[autocomplete]`
-
-- `enabled` - Enables project-name autocomplete for commands that support it. Defaults to `true`.
-- `always_accept` - Automatically accepts the best autocomplete suggestion. Defaults to `true`.
 
 ## Related files
 

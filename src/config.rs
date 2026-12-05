@@ -25,17 +25,21 @@ const PROJECTS_DIRECTORY_NAMES: [&str; 13] = [
     "GitHub",
 ];
 
-pub fn find_projects_directory() -> PathBuf {
+pub fn find_workspaces() -> Vec<(String, PathBuf)> {
     let home_dir = dir_spec::home().unwrap_or_else(|| PathBuf::from("."));
+    let mut out = Vec::new();
 
     for name in PROJECTS_DIRECTORY_NAMES {
         let possible_path = home_dir.join(name);
         if possible_path.is_dir() {
-            return possible_path;
+            out.push((name.to_string().to_lowercase(), possible_path));
         }
     }
+    if out.is_empty() {
+        out.push(("projects".to_owned(), home_dir.join("Projects")));
+    }
 
-    home_dir.join("Projects")
+    out
 }
 
 #[derive(Debug, Error)]
@@ -72,9 +76,9 @@ pub enum ConfigError {
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub version: String,
+    pub workspaces: IndexMap<String, String>,
     pub options: GeneralOptions,
     pub profiles: IndexMap<String, Profile>,
-    pub recent: RecentOptions,
 }
 
 impl Default for Config {
@@ -97,11 +101,17 @@ impl Default for Config {
             }
         };
 
+        let found_workspaces = find_workspaces();
+        let mut workspaces = IndexMap::new();
+        for (name, path) in found_workspaces {
+            workspaces.insert(name, path.to_string_lossy().to_string());
+        }
+
         Self {
             version: CONFIG_VERSION.to_string(),
             options: GeneralOptions::default(),
             profiles,
-            recent: RecentOptions::default(),
+            workspaces,
         }
     }
 }
@@ -146,7 +156,6 @@ pub struct Profile {
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(default, deny_unknown_fields)]
 pub struct GeneralOptions {
-    pub projects_directory: PathBuf,
     pub current_profile: String,
     pub display_hidden: bool,
 }
@@ -167,26 +176,9 @@ impl Default for AutocompleteOptions {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone)]
-#[serde(default, deny_unknown_fields)]
-pub struct RecentOptions {
-    pub enabled: bool,
-    pub recent_project: String,
-}
-
-impl Default for RecentOptions {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            recent_project: String::new(),
-        }
-    }
-}
-
 impl Default for GeneralOptions {
     fn default() -> Self {
         Self {
-            projects_directory: find_projects_directory(),
             current_profile: "default".to_string(),
             display_hidden: false,
         }

@@ -10,23 +10,14 @@ use crate::{
     config::Config,
     library::{CloneOptions, Library},
     platform::{self},
-    print_done, print_error, print_title,
+    print_done, print_error,
     program::{LaunchOptions, launch_program},
     terminal::{generate_progress, is_terminal},
 };
 
-fn resolve_project_name(project_name: &str, config: &Config) -> String {
-    if project_name == "-" && config.recent.enabled {
-        config.recent.recent_project.clone()
-    } else {
-        project_name.to_string()
-    }
-}
-
 pub fn handle_new(args: NewArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
-    let projects_dir = &config.options.projects_directory;
-    let mut projects = Library::new(projects_dir, config.options.display_hidden)?;
+    let mut library = Library::new(&config.workspaces, config.options.display_hidden)?;
 
     let blueprint_obj: Option<(String, String)> = if let Some(blueprint_name) = args.blueprint {
         let blueprint_code = Blueprints::read(&blueprint_name)?;
@@ -34,11 +25,10 @@ pub fn handle_new(args: NewArgs) -> Result<()> {
     } else {
         None
     };
-
-    projects.create(&args.name)?;
+    library.create(&args.workspace, &args.name)?;
 
     if let Some(blueprint) = blueprint_obj {
-        let project_dir = projects_dir.join(&args.name);
+        let project_dir = library.get_project(&args.workspace, &args.name)?;
         let file_name = Blueprints::path(&blueprint.0)?
             .file_name()
             .expect("blueprint path always ends with a file name")
@@ -52,7 +42,7 @@ pub fn handle_new(args: NewArgs) -> Result<()> {
         );
         if let mlua::Result::Err(e) = engine.run(&blueprint.1) {
             print_error!("An error occurred in Lua engine: {}", e);
-            projects.delete(&args.name)?;
+            library.delete(&args.workspace, &args.name)?;
             bail!("Failed to generate project from blueprint. See Lua error above.")
         }
 
@@ -78,12 +68,9 @@ pub fn handle_clone(args: CloneArgs) -> Result<()> {
         branch: args.branch,
     };
 
-    let projects = Library::new(
-        &config.options.projects_directory,
-        config.options.display_hidden,
-    )?;
+    let projects = Library::new(&config.workspaces, config.options.display_hidden)?;
 
-    projects.clone(&clone_options)?;
+    projects.clone(&args.workspace, &clone_options)?;
 
     print_done!("Repository has been cloned.");
     Ok(())
@@ -91,17 +78,9 @@ pub fn handle_clone(args: CloneArgs) -> Result<()> {
 
 pub fn handle_open(args: OpenArgs) -> Result<()> {
     let config_path = platform::config_file();
-    let mut config = Config::load(&config_path)?;
-    let projects = Library::new(
-        &config.options.projects_directory,
-        config.options.display_hidden,
-    )?;
-
-    let name = resolve_project_name(&args.name, &config);
-
-    let Some(path) = projects.get(&name) else {
-        return Err(anyhow!("Project not found."));
-    };
+    let config = Config::load(&config_path)?;
+    let library = Library::new(&config.workspaces, config.options.display_hidden)?;
+    let path = library.get_project(&args.workspace, &args.name)?;
 
     if args.path {
         println!("{}", path.to_string_lossy());
@@ -158,11 +137,6 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
         );
     }
 
-    if config.recent.enabled && name != config.recent.recent_project {
-        config.recent.recent_project = name;
-        config.save(config_path)?;
-    }
-
     if fork_mode {
         // Because only editor could be launched in fork mode.
         print_done!("Editor launched.");
@@ -174,31 +148,18 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
 
 pub fn handle_list(args: ListArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
-    let projects = Library::new(
-        &config.options.projects_directory,
-        config.options.display_hidden,
-    )?;
+    let library = Library::new(&config.workspaces, config.options.display_hidden)?;
+    for (workspace_name, workspace) in library.get_workspaces() {
+        if !args.plain {
+            println!("{}", workspace_name.bold());
+        }
 
-    if projects.is_empty() {
-        println!("No projects found.");
-        return Ok(());
-    }
-
-    let recent = &config.recent.recent_project;
-
-    if !args.pure {
-        print_title!("Your projects");
-    }
-    for name in projects.get_names() {
-        if args.pure {
-            println!("{}", name);
-        } else {
-            let is_recent = if name == recent.as_str() {
-                "(recent)".dimmed()
+        for project_name in workspace.get_names() {
+            if args.plain {
+                println!("{workspace_name}/{project_name}");
             } else {
-                "".dimmed()
-            };
-            println!("  {} {is_recent}", name);
+                println!(" {project_name}");
+            }
         }
     }
 
@@ -207,12 +168,9 @@ pub fn handle_list(args: ListArgs) -> Result<()> {
 
 pub fn handle_rename(args: RenameArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
-    let mut projects = Library::new(
-        &config.options.projects_directory,
-        config.options.display_hidden,
-    )?;
+    let mut projects = Library::new(&config.workspaces, config.options.display_hidden)?;
 
-    projects.rename(&args.old_name, &args.new_name)?;
+    projects.rename(&args.workspace, &args.old_name, &args.new_name)?;
     print_done!(
         "Project '{}' has been renamed to '{}'.",
         args.old_name,
@@ -223,16 +181,7 @@ pub fn handle_rename(args: RenameArgs) -> Result<()> {
 
 pub fn handle_remove(args: RemoveArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
-    let mut projects = Library::new(
-        &config.options.projects_directory,
-        config.options.display_hidden,
-    )?;
-
-    let project_name = if !args.yes {
-        resolve_project_name(&args.name, &config)
-    } else {
-        args.name
-    };
+    let mut projects = Library::new(&config.workspaces, config.options.display_hidden)?;
 
     if !args.yes {
         bail!("Pass `--yes` flag to confirm.");
@@ -241,11 +190,11 @@ pub fn handle_remove(args: RemoveArgs) -> Result<()> {
     let spinner = generate_progress().with_message("Removing project...");
 
     spinner.enable_steady_tick(Duration::from_millis(100));
-    let result = projects.delete(&project_name);
+    let result = projects.delete(&args.workspace, &args.name);
     spinner.finish_and_clear();
     result?;
 
-    print_done!("Project '{project_name}' has been removed.");
+    print_done!("Project '{}' has been removed.", args.name);
     Ok(())
 }
 

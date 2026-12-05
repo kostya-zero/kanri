@@ -4,8 +4,8 @@ Kanri profiles let you switch editor and shell settings without rewriting your c
 
 Profiles affect commands that launch external programs, especially:
 
-- `kanri open <project>`
-- `kanri open <project> --shell`
+- `kanri open <workspace> <project>`
+- `kanri open <workspace> <project> --shell`
 - `kanri config edit`
 - `kanri blueprints new <name>` when Kanri opens the new blueprint in your editor
 - `kanri blueprints edit <name>` when Kanri opens an existing blueprint in your editor
@@ -65,10 +65,10 @@ Kanri prevents removing the current active profile. Switch to another profile fi
 
 ```shell
 # Uses the current profile's editor, editor_args, and editor_fork_mode.
-kanri open my-project
+kanri open projects my-project
 
 # Uses the current profile's shell.
-kanri open my-project --shell
+kanri open projects my-project --shell
 ```
 
 Shell sessions receive `KANRI_SESSION=1` in their environment.
