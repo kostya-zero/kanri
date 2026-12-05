@@ -1,30 +1,25 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
+## About
 
-Kanri is a Rust 2024 CLI for managing local project directories on Windows, Linux, and macOS. `src/main.rs` dispatches commands defined in `src/cli.rs`; handlers live in `src/commands/`. `src/library.rs` manages projects, while configuration, profiles, backups, migrations, and platform integration have dedicated modules. `src/blueprints/` contains the Lua engine, storage, and exposed API modules. Unit tests live in `src/tests/`. User documentation is in `docs/`; CI and release workflows are in `.github/workflows/`. Build output goes into `target/`.
+Kanri is a workspace manager CLI. It has functionality to manage projects and create them using Lua blueprints. This is a Rust 2024 project.
 
-## Build, Test, and Development Commands
+## Structure
 
-Install stable Rust and a C/C++ compiler; see `docs/BUILDING.md` for platform prerequisites.
-
-- `cargo run -- --help`: run the CLI locally and inspect commands.
-- `cargo build`: compile a debug binary.
-- `cargo build --release`: create an optimized binary in `target/release/`.
-- `cargo fmt --all`: format Rust code; append `-- --check` to verify formatting.
-- `cargo clippy --all-targets --all-features -- -D warnings`: run CI-equivalent lint checks. Prefer Clippy over `cargo check`.
-- `cargo test`: run the test suite.
-- `cargo nextest run`: run tests using the runner used in CI; requires cargo-nextest.
-
-Skip builds and Clippy for small changes that do not affect logic.
-
-## Coding Style & Naming Conventions
-
-Follow rustfmt defaults with four-space indentation. Use `snake_case` for modules and functions, `PascalCase` for types, and `SCREAMING_SNAKE_CASE` for constants. Prefer `anyhow::Result` for application-level fallible operations; preserve existing typed domain errors. Avoid `unwrap()` unless failure is demonstrably impossible. Keep changes focused, follow existing module boundaries, and avoid speculative abstractions. Prefer PowerShell for scripts.
-
-## Testing Guidelines
-
-Tests use Rust's built-in `#[test]` framework and `tempfile` for filesystem isolation. Follow `src/tests/test_<module>.rs` and `test_<behavior>` naming; register new test modules in `src/tests/mod.rs`. Add tests only when requested, targeting observable behavior. Run focused tests with `cargo test test_library`. CI tests all three supported operating systems; no coverage threshold is configured.
+- `src/blueprints` - Blueprints engine, storage and modules.
+- `src/commands` - Handlers for CLI commands.
+- `src/tests` - Integration tests.
+- `src/autocomplete.rs` - Logic for autocomplete feature.
+- `src/backup.rs` - Logic to load and save backups.
+- `src/cli.rs` - CLI parsing.
+- `src/config.rs` - Configration structure and save/load logic.
+- `src/lib.rs` - Just a lot of `mod`.
+- `src/library.rs` - Library management (loading projects list, creating new projects, etc).
+- `src/main.rs` - Kanri's entry point.
+- `src/migrations.rs` - Migrations for configuration.
+- `src/platform.rs` - Platform-related code (get default editor/shell, directories, etc).
+- `src/program.rs` - Programs launching.
+- `src/terminal.rs` - Terminal I/O.
 
 ## Commit & Pull Request Guidelines
 
