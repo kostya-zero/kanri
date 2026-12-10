@@ -59,6 +59,12 @@ pub enum Commands {
         command: ProfilesCommands,
     },
 
+    /// Manage workspaces.
+    Workspaces {
+        #[command(subcommand)]
+        command: WorkspacesCommands,
+    },
+
     /// Display the Zen of Kanri.
     Zen,
 }
@@ -251,4 +257,28 @@ pub struct ProfilesRemoveArgs {
     /// Force removal of profile
     #[arg(short, long)]
     pub yes: bool,
+}
+
+#[derive(Subcommand)]
+pub enum WorkspacesCommands {
+    /// Add new workspace.
+    Add(WorkspacesAddCommand),
+
+    /// List all available workspaces.
+    List,
+
+    /// Remove workspace from configuration.
+    Remove {
+        /// Name of a workspace to remove.
+        name: String,
+    },
+}
+
+#[derive(Args)]
+pub struct WorkspacesAddCommand {
+    /// Name for new workspace.
+    pub name: String,
+
+    /// Path to workspace.
+    pub path: String,
 }

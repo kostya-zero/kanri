@@ -3,8 +3,8 @@ use std::{fs, process::exit};
 use anyhow::Result;
 use clap::Parser;
 use kanri::{
-    cli::{Cli, Commands, ConfigCommands, ProfilesCommands},
-    commands::{blueprints, config, profiles, root},
+    cli::{Cli, Commands, ConfigCommands, ProfilesCommands, WorkspacesCommands},
+    commands::{blueprints, config, profiles, root, workspaces},
     config::Config,
     platform, print_error,
 };
@@ -71,6 +71,11 @@ fn main() {
             ProfilesCommands::Get { name } => profiles::handle_get(&name),
             ProfilesCommands::List => profiles::handle_list(),
             ProfilesCommands::Remove(args) => profiles::handle_remove(args),
+        },
+        Commands::Workspaces { command } => match command {
+            WorkspacesCommands::Add(args) => workspaces::handle_add(args),
+            WorkspacesCommands::List => workspaces::handle_list(),
+            WorkspacesCommands::Remove { name } => workspaces::handle_remove(&name),
         },
         Commands::Zen => root::handle_zen(),
     };

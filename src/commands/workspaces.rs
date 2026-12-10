@@ -1,0 +1,29 @@
+use crate::{cli::WorkspacesAddCommand, config::Config, platform};
+use anyhow::{Result, bail};
+
+pub fn handle_add(args: WorkspacesAddCommand) -> Result<()> {
+    let mut config = Config::load(platform::config_file())?;
+    config.workspaces.insert(args.name.clone(), args.path);
+    config.save(platform::config_file())?;
+    println!("Added workspace '{}'", args.name);
+    Ok(())
+}
+
+pub fn handle_list() -> Result<()> {
+    let config = Config::load(platform::config_file())?;
+    for workspace in config.workspaces.keys() {
+        println!("{workspace}");
+    }
+    Ok(())
+}
+
+pub fn handle_remove(name: &str) -> Result<()> {
+    let mut config = Config::load(platform::config_file())?;
+    if !config.workspaces.contains_key(name) {
+        bail!("workspace not found");
+    }
+    config.workspaces.swap_remove(name);
+    config.save(platform::config_file())?;
+    println!("Removed workspace '{}'", name);
+    Ok(())
+}
