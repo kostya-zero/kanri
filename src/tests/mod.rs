@@ -1,5 +1,5 @@
 mod test_blueprints;
-mod test_library;
+mod test_workspace;
 
 use std::path::Path;
 use tempfile::TempDir;

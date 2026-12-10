@@ -8,9 +8,9 @@ use crate::program::{LaunchOptions, ProgramError, launch_program};
 use indexmap::IndexMap;
 use thiserror::Error;
 
-/// Represents errors that can occur in the Library operations.
+/// Represents errors that can occur in the Workspace operations.
 #[derive(Debug, Error)]
-pub enum LibraryError {
+pub enum WorkspaceError {
     #[error("Name is already taken.")]
     AlreadyExists,
 
@@ -61,17 +61,17 @@ const IGNORED_NAMES: [&str; 7] = [
     "-",
 ];
 
-fn validate_project_name(name: &str) -> Result<(), LibraryError> {
+fn validate_project_name(name: &str) -> Result<(), WorkspaceError> {
     if name.is_empty() {
-        return Err(LibraryError::NameIsEmpty);
+        return Err(WorkspaceError::NameIsEmpty);
     }
 
     if name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) {
-        return Err(LibraryError::IllegalCharacter);
+        return Err(WorkspaceError::IllegalCharacter);
     }
 
     if IGNORED_NAMES.iter().any(|r| name.eq_ignore_ascii_case(r)) {
-        return Err(LibraryError::IllegalName);
+        return Err(WorkspaceError::IllegalName);
     }
 
     // One more check for Windows
@@ -82,7 +82,7 @@ fn validate_project_name(name: &str) -> Result<(), LibraryError> {
             "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
         ];
         if reserved.iter().any(|r| name.eq_ignore_ascii_case(r)) {
-            return Err(LibraryError::WindowsReservedName);
+            return Err(WorkspaceError::WindowsReservedName);
         }
     }
 
@@ -97,18 +97,18 @@ pub struct CloneOptions {
     pub name: Option<String>,
 }
 
-/// The Library struct manages a collection of projects in a specified directory.
-pub struct Library {
+/// The Workspace struct manages a collection of projects in a specified directory.
+pub struct Workspace {
     projects: IndexMap<String, PathBuf>,
     base_path: PathBuf,
 }
 
-impl Library {
-    /// Makes a new Library instance.
-    pub fn new(path: impl AsRef<Path>, display_hidden: bool) -> Result<Self, LibraryError> {
+impl Workspace {
+    /// Makes a new Workspace instance.
+    pub fn new(path: impl AsRef<Path>, display_hidden: bool) -> Result<Self, WorkspaceError> {
         let path = path.as_ref();
         if !path.is_dir() {
-            return Err(LibraryError::InvalidPath(
+            return Err(WorkspaceError::InvalidPath(
                 path.to_string_lossy().to_string(),
             ));
         }
@@ -124,14 +124,14 @@ impl Library {
     pub fn collect_projects(
         path: &Path,
         display_hidden: bool,
-    ) -> Result<IndexMap<String, PathBuf>, LibraryError> {
+    ) -> Result<IndexMap<String, PathBuf>, WorkspaceError> {
         let dir_entries = match fs::read_dir(path) {
             Ok(d) => d,
             Err(e) => match e.kind() {
-                ErrorKind::NotFound => return Err(LibraryError::DirectoryNotFound),
-                ErrorKind::PermissionDenied => return Err(LibraryError::PermissionDenied),
-                ErrorKind::NotADirectory => return Err(LibraryError::NotADirectory),
-                _ => return Err(LibraryError::IoError { source: e }),
+                ErrorKind::NotFound => return Err(WorkspaceError::DirectoryNotFound),
+                ErrorKind::PermissionDenied => return Err(WorkspaceError::PermissionDenied),
+                ErrorKind::NotADirectory => return Err(WorkspaceError::NotADirectory),
+                _ => return Err(WorkspaceError::IoError { source: e }),
             },
         };
 
@@ -159,9 +159,9 @@ impl Library {
         entry.path().is_dir() && !IGNORED_NAMES.contains(&name)
     }
 
-    /// Clones a Git repository into the library.
+    /// Clones a Git repository into the workspace.
     #[must_use = "result may indicate clone failure"]
-    pub fn clone(&self, options: &CloneOptions) -> Result<(), LibraryError> {
+    pub fn clone(&self, options: &CloneOptions) -> Result<(), WorkspaceError> {
         let mut args = vec!["clone".to_string(), options.remote.clone()];
 
         if let Some(name) = &options.name {
@@ -182,24 +182,24 @@ impl Library {
             env: None,
         };
 
-        launch_program(launch_options).map_err(|e| LibraryError::CloneFailed { source: e })
+        launch_program(launch_options).map_err(|e| WorkspaceError::CloneFailed { source: e })
     }
 
-    /// Creates a new project directory in the library.
-    pub fn create(&mut self, name: &str) -> Result<(), LibraryError> {
+    /// Creates a new project directory in the workspace.
+    pub fn create(&mut self, name: &str) -> Result<(), WorkspaceError> {
         validate_project_name(name)?;
 
         let path = self.base_path.join(name);
         if path.exists() {
-            return Err(LibraryError::AlreadyExists);
+            return Err(WorkspaceError::AlreadyExists);
         }
 
         match fs::create_dir(&path) {
             Ok(()) => {}
             Err(e) => match e.kind() {
-                ErrorKind::AlreadyExists => return Err(LibraryError::AlreadyExists),
-                ErrorKind::PermissionDenied => return Err(LibraryError::PermissionDenied),
-                _ => return Err(LibraryError::IoError { source: e }),
+                ErrorKind::AlreadyExists => return Err(WorkspaceError::AlreadyExists),
+                ErrorKind::PermissionDenied => return Err(WorkspaceError::PermissionDenied),
+                _ => return Err(WorkspaceError::IoError { source: e }),
             },
         };
 
@@ -207,22 +207,22 @@ impl Library {
         Ok(())
     }
 
-    /// Deletes a project directory from the library.
-    pub fn delete(&mut self, name: &str) -> Result<(), LibraryError> {
+    /// Deletes a project directory from the workspace.
+    pub fn delete(&mut self, name: &str) -> Result<(), WorkspaceError> {
         if !self.projects.contains_key(name) {
-            return Err(LibraryError::ProjectNotFound);
+            return Err(WorkspaceError::ProjectNotFound);
         }
         fs::remove_dir_all(self.base_path.join(name))?;
         self.projects.retain(|k, _| k != name);
         Ok(())
     }
 
-    /// Checks if a project with the given name exists in the library.
+    /// Checks if a project with the given name exists in the workspace.
     pub fn contains(&self, name: &str) -> bool {
         self.projects.contains_key(name)
     }
 
-    /// Returns a vector of all project names in the library.
+    /// Returns a vector of all project names in the workspace.
     pub fn get_names(&self) -> Vec<&String> {
         self.projects.keys().collect()
     }
@@ -232,35 +232,35 @@ impl Library {
         self.projects.get(name)
     }
 
-    /// Returns a reference to a map of all projects in the library.
+    /// Returns a reference to a map of all projects in the workspace.
     pub fn get_all(&self) -> &IndexMap<String, PathBuf> {
         &self.projects
     }
 
-    /// Checks if the library has no projects.
+    /// Checks if the workspace has no projects.
     pub fn is_empty(&self) -> bool {
         self.projects.is_empty()
     }
 
-    /// Renames a project in the library.
-    pub fn rename(&mut self, old_name: &str, new_name: &str) -> Result<(), LibraryError> {
+    /// Renames a project in the workspace.
+    pub fn rename(&mut self, old_name: &str, new_name: &str) -> Result<(), WorkspaceError> {
         validate_project_name(new_name)?;
 
         let old_path = self.base_path.join(old_name);
         if !old_path.exists() {
-            return Err(LibraryError::ProjectNotFound);
+            return Err(WorkspaceError::ProjectNotFound);
         }
 
         let new_path = self.base_path.join(new_name);
         if new_path.exists() {
-            return Err(LibraryError::AlreadyExists);
+            return Err(WorkspaceError::AlreadyExists);
         }
 
         match fs::rename(old_path, &new_path) {
             Ok(()) => {}
             Err(e) => match e.kind() {
-                ErrorKind::PermissionDenied => return Err(LibraryError::PermissionDenied),
-                _ => return Err(LibraryError::IoError { source: e }),
+                ErrorKind::PermissionDenied => return Err(WorkspaceError::PermissionDenied),
+                _ => return Err(WorkspaceError::IoError { source: e }),
             },
         };
 

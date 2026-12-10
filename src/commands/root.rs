@@ -6,24 +6,24 @@ use crate::{
     blueprints::{engine::BlueprintEngine, storage::Blueprints},
     cli::{CloneArgs, ListArgs, NewArgs, OpenArgs, RemoveArgs, RenameArgs},
     config::Config,
-    library::{CloneOptions, Library, LibraryError},
     platform::{self},
     print_done, print_error,
     program::{LaunchOptions, launch_program},
     terminal::{generate_progress, is_terminal},
+    workspace::{CloneOptions, Workspace, WorkspaceError},
 };
 
-fn load_workspace(config: &Config, name: &str) -> Result<Library> {
+fn load_workspace(config: &Config, name: &str) -> Result<Workspace> {
     let path = config
         .workspaces
         .get(name)
         .ok_or_else(|| anyhow!("Workspace '{name}' not found."))?;
-    Ok(Library::new(path, config.options.display_hidden)?)
+    Ok(Workspace::new(path, config.options.display_hidden)?)
 }
 
 pub fn handle_new(args: NewArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
-    let mut library = load_workspace(&config, &args.workspace)?;
+    let mut workspace = load_workspace(&config, &args.workspace)?;
 
     let blueprint_obj: Option<(String, String)> = if let Some(blueprint_name) = args.blueprint {
         let blueprint_code = Blueprints::read(&blueprint_name)?;
@@ -31,12 +31,12 @@ pub fn handle_new(args: NewArgs) -> Result<()> {
     } else {
         None
     };
-    library.create(&args.name)?;
+    workspace.create(&args.name)?;
 
     if let Some(blueprint) = blueprint_obj {
-        let project_dir = library
+        let project_dir = workspace
             .get(&args.name)
-            .ok_or(LibraryError::ProjectNotFound)?;
+            .ok_or(WorkspaceError::ProjectNotFound)?;
         let file_name = Blueprints::path(&blueprint.0)?
             .file_name()
             .expect("blueprint path always ends with a file name")
@@ -50,7 +50,7 @@ pub fn handle_new(args: NewArgs) -> Result<()> {
         );
         if let mlua::Result::Err(e) = engine.run(&blueprint.1) {
             print_error!("An error occurred in Lua engine: {}", e);
-            library.delete(&args.name)?;
+            workspace.delete(&args.name)?;
             bail!("Failed to generate project from blueprint. See Lua error above.")
         }
 
@@ -87,10 +87,10 @@ pub fn handle_clone(args: CloneArgs) -> Result<()> {
 pub fn handle_open(args: OpenArgs) -> Result<()> {
     let config_path = platform::config_file();
     let config = Config::load(&config_path)?;
-    let library = load_workspace(&config, &args.workspace)?;
-    let path = library
+    let workspace = load_workspace(&config, &args.workspace)?;
+    let path = workspace
         .get(&args.name)
-        .ok_or(LibraryError::ProjectNotFound)?;
+        .ok_or(WorkspaceError::ProjectNotFound)?;
 
     if args.path {
         println!("{}", path.to_string_lossy());
@@ -163,8 +163,8 @@ pub fn handle_list(args: ListArgs) -> Result<()> {
         if !args.plain {
             println!("{}", name.bold());
         }
-        let library = Library::new(&ws, config.options.display_hidden)?;
-        for project_name in library.get_names() {
+        let workspace = Workspace::new(&ws, config.options.display_hidden)?;
+        for project_name in workspace.get_names() {
             if args.plain {
                 println!("{name}/{project_name}");
             } else {
