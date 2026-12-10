@@ -46,7 +46,7 @@ For recognized editors — `code`, `code-insiders`, `codium`, `code-oss`, `curso
 # Create a profile with an editor and shell.
 kanri profiles new work code bash
 
-# List profiles. The current profile is marked.
+# List profiles.
 kanri profiles list
 
 # Show profile details.

@@ -117,7 +117,7 @@ pub struct OpenArgs {
 
 #[derive(Args)]
 pub struct ListArgs {
-    /// Display list without styling
+    /// Print one workspace/project per line
     #[arg(short, long)]
     pub plain: bool,
 }

@@ -52,18 +52,8 @@ pub fn handle_set(name: &str) -> Result<()> {
 
 pub fn handle_list() -> Result<()> {
     let config = Config::load(platform::config_file())?;
-    let profiles = config.profiles.keys();
-
-    print_title!("Your profiles");
-    for i in profiles {
-        println!(
-            "  {i} {}",
-            if config.options.current_profile == *i {
-                "(current)".dimmed()
-            } else {
-                "".into()
-            }
-        );
+    for name in config.profiles.keys() {
+        println!("{name}");
     }
 
     Ok(())

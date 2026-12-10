@@ -5,7 +5,7 @@ use crate::{
     blueprints::{engine::BlueprintEngine, storage::Blueprints},
     cli::BlueprintsCommands,
     config::Config,
-    platform, print_title,
+    platform,
     program::{LaunchOptions, launch_program},
 };
 
@@ -54,14 +54,8 @@ fn handle_list() -> Result<()> {
     let mut blueprints_vec = blueprints.get_blueprints().to_vec();
     blueprints_vec.sort();
 
-    if blueprints_vec.is_empty() {
-        println!("No blueprints found.");
-        return Ok(());
-    }
-
-    print_title!("Your blueprints");
     for blueprint in blueprints_vec {
-        println!(" {blueprint}");
+        println!("{blueprint}");
     }
     Ok(())
 }
