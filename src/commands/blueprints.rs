@@ -5,7 +5,7 @@ use crate::{
     blueprints::{engine::BlueprintEngine, storage::Blueprints},
     cli::BlueprintsCommands,
     config::Config,
-    platform, print_done, print_title,
+    platform, print_title,
     program::{LaunchOptions, launch_program},
 };
 
@@ -33,7 +33,7 @@ fn handle_new(name: &str) -> Result<()> {
     )?;
 
     open_blueprint_in_editor(&blueprint_path)?;
-    print_done!("Blueprint has been created.");
+    println!("Created blueprint '{name}'");
     Ok(())
 }
 
@@ -76,7 +76,7 @@ fn handle_check(name: &str) -> Result<()> {
         bail!("Check failed: {}", e);
     }
 
-    print_done!("Blueprint is valid.");
+    println!("Blueprint '{name}' is valid");
 
     Ok(())
 }
@@ -86,7 +86,7 @@ fn handle_remove(name: &str) -> Result<()> {
     ensure!(blueprint_path.exists(), "Blueprint not found.");
 
     fs::remove_file(blueprint_path)?;
-    print_done!("Blueprint has been removed.");
+    println!("Removed blueprint '{name}'");
     Ok(())
 }
 
@@ -109,6 +109,5 @@ fn open_blueprint_in_editor(blueprint_path: &Path) -> Result<()> {
         env: None,
     };
 
-    println!("The editor will launch with opened file.");
     Ok(launch_program(launch_options)?)
 }

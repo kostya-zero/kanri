@@ -48,6 +48,8 @@ kanri blueprints check rust
 kanri blueprints remove rust
 ```
 
+`kanri blueprints new rust` prints `Created blueprint 'rust'` after opening the editor successfully. `kanri blueprints edit` lets the editor write its own terminal output.
+
 Blueprint names must not contain path separators. All blueprint commands and `kanri new --blueprint` accept either the stem (`rust`) or the file name (`rust.lua`). Kanri appends `.lua` to any other name, so `foo.bar` refers to `foo.bar.lua`.
 
 ## Using a blueprint

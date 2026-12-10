@@ -71,4 +71,4 @@ kanri open projects my-project
 kanri open projects my-project --shell
 ```
 
-Shell sessions receive `KANRI_SESSION=1` in their environment.
+The editor and shell write their own terminal output. Shell sessions receive `KANRI_SESSION=1` in their environment.

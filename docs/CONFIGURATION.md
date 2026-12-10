@@ -60,6 +60,8 @@ kanri config path
 kanri config reset --yes
 ```
 
+After saving the defaults, Kanri prints `Configuration reset`.
+
 ## Parameters
 
 ### `version`
@@ -69,6 +71,8 @@ Configuration schema version. Kanri uses this to run automatic migrations when p
 ### Workspaces
 
 Each key names a workspace, and its value is the path to an existing directory containing projects. Pass the workspace name before the project name, as in `kanri open projects bookshelf`. Use `kanri list` to see projects grouped by workspace, or `kanri list --plain` to print one `workspace/project` per line.
+
+`kanri clone` shows Git's own output. `kanri remove projects bookshelf --yes` prints `Removed projects/bookshelf` after deletion succeeds.
 
 When generating defaults, Kanri looks for existing directories named `Projects`, `Code`, `Dev`, `Development`, `Workspace`, `Workspaces`, `Work`, `Repos`, `Repositories`, `Source`, `Sources`, `Git`, or `GitHub` directly under your home directory. Each match becomes a workspace with a lowercase name. If none exists, the default config points the `projects` workspace at `$HOME/Projects`.
 

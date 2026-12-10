@@ -1,15 +1,14 @@
 use anyhow::{Result, anyhow, bail, ensure};
 use colored::Colorize;
-use std::time::Duration;
 
 use crate::{
     blueprints::{engine::BlueprintEngine, storage::Blueprints},
     cli::{CloneArgs, ListArgs, NewArgs, OpenArgs, RemoveArgs, RenameArgs},
     config::Config,
     platform::{self},
-    print_done, print_error,
+    print_error,
     program::{LaunchOptions, launch_program},
-    terminal::{generate_progress, is_terminal},
+    terminal::is_terminal,
     workspace::{CloneOptions, Workspace, WorkspaceError},
 };
 
@@ -54,15 +53,14 @@ pub fn handle_new(args: NewArgs) -> Result<()> {
             bail!("Failed to generate project from blueprint. See Lua error above.")
         }
 
-        print_done!(
-            "Generated '{}' from blueprint '{}'.",
-            args.name,
-            blueprint.0
+        println!(
+            "Created {}/{} from blueprint '{}'",
+            args.workspace, args.name, blueprint.0
         );
         return Ok(());
     }
 
-    print_done!("Created an empty project with name '{}'.", args.name);
+    println!("Created {}/{}", args.workspace, args.name);
 
     Ok(())
 }
@@ -80,7 +78,6 @@ pub fn handle_clone(args: CloneArgs) -> Result<()> {
 
     projects.clone(&clone_options)?;
 
-    print_done!("Repository has been cloned.");
     Ok(())
 }
 
@@ -120,39 +117,18 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
         "Required program is not specified in configuration file."
     );
 
-    let mut launch_options = LaunchOptions {
+    let launch_options = LaunchOptions {
         program,
         args: launch_args,
         cwd: Some(path),
         fork_mode,
         quiet: false,
-        env: None,
+        env: args
+            .shell
+            .then(|| vec![("KANRI_SESSION".to_string(), "1".to_string())]),
     };
 
-    if args.shell {
-        let env_map = Vec::from([(String::from("KANRI_SESSION"), "1".to_string())]);
-        launch_options.env = Some(env_map);
-        println!(
-            "{}",
-            "======== STARTING SHELL SESSION ========".bold().white()
-        );
-    }
-
     launch_program(launch_options)?;
-
-    if args.shell {
-        println!(
-            "{}",
-            "========  SHELL SESSION ENDED  ========".bold().white()
-        );
-    }
-
-    if fork_mode {
-        // Because only editor could be launched in fork mode.
-        print_done!("Editor launched.");
-        return Ok(());
-    }
-
     Ok(())
 }
 
@@ -181,10 +157,9 @@ pub fn handle_rename(args: RenameArgs) -> Result<()> {
     let mut projects = load_workspace(&config, &args.workspace)?;
 
     projects.rename(&args.old_name, &args.new_name)?;
-    print_done!(
-        "Project '{}' has been renamed to '{}'.",
-        args.old_name,
-        args.new_name
+    println!(
+        "Renamed {}/{} to {}/{}",
+        args.workspace, args.old_name, args.workspace, args.new_name
     );
     Ok(())
 }
@@ -197,14 +172,8 @@ pub fn handle_remove(args: RemoveArgs) -> Result<()> {
         bail!("Pass `--yes` flag to confirm.");
     }
 
-    let spinner = generate_progress().with_message("Removing project...");
-
-    spinner.enable_steady_tick(Duration::from_millis(100));
-    let result = projects.delete(&args.name);
-    spinner.finish_and_clear();
-    result?;
-
-    print_done!("Project '{}' has been removed.", args.name);
+    projects.delete(&args.name)?;
+    println!("Removed {}/{}", args.workspace, args.name);
     Ok(())
 }
 

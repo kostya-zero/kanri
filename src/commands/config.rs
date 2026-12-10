@@ -3,7 +3,7 @@ use anyhow::{Result, bail};
 use crate::{
     cli::ConfigResetArgs,
     config::Config,
-    platform, print_done,
+    platform,
     program::{LaunchOptions, launch_program},
 };
 
@@ -44,6 +44,6 @@ pub fn handle_reset(args: ConfigResetArgs) -> Result<()> {
     }
     config.reset();
     config.save(path)?;
-    print_done!("Configuration has been reseted.");
+    println!("Configuration reset");
     Ok(())
 }

@@ -4,7 +4,7 @@ use colored::Colorize;
 use crate::{
     cli::{ProfilesNewArgs, ProfilesRemoveArgs},
     config::{Config, Profile, fork_editor_program},
-    platform, print_done, print_title,
+    platform, print_title,
 };
 
 pub fn handle_new(args: ProfilesNewArgs) -> Result<()> {
@@ -27,10 +27,10 @@ pub fn handle_new(args: ProfilesNewArgs) -> Result<()> {
         shell: args.shell,
     };
 
-    config.profiles.insert(args.name, profile);
+    config.profiles.insert(args.name.clone(), profile);
     config.save(config_path)?;
 
-    print_done!("Your profile has been saved. You can edit it in your configuration file.");
+    println!("Created profile '{}'", args.name);
     Ok(())
 }
 
@@ -45,7 +45,7 @@ pub fn handle_set(name: &str) -> Result<()> {
     config.options.current_profile = name.to_string();
     config.save(config_path)?;
 
-    print_done!("Switched current profile to '{name}'.");
+    println!("Switched to profile '{name}'");
 
     Ok(())
 }
@@ -98,7 +98,7 @@ pub fn handle_remove(args: ProfilesRemoveArgs) -> Result<()> {
 
     config.profiles.shift_remove(&args.name);
     config.save(&config_path)?;
-    print_done!("Profile has been removed.");
+    println!("Removed profile '{}'", args.name);
 
     Ok(())
 }

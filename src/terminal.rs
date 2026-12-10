@@ -1,20 +1,10 @@
 use std::io::IsTerminal;
 
-use indicatif::ProgressBar;
-
 #[macro_export]
 macro_rules! print_error {
     ($($arg:tt)*) => {{
         use ::colored::Colorize;
         eprintln!(" {}: {}", "Error".bright_red().bold(), format_args!($($arg)*));
-    }};
-}
-
-#[macro_export]
-macro_rules! print_done {
-    ($($arg:tt)*) => {{
-        use ::colored::Colorize;
-        println!(" {} {}", "✓".bold().bright_green(), format_args!($($arg)*));
     }};
 }
 
@@ -52,12 +42,4 @@ macro_rules! print_action_remove {
 
 pub fn is_terminal() -> bool {
     std::io::stdin().is_terminal()
-}
-
-pub fn generate_progress() -> ProgressBar {
-    ProgressBar::new_spinner().with_style(
-        indicatif::ProgressStyle::with_template(" {spinner:.green} {msg}")
-            .unwrap()
-            .tick_chars("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"),
-    )
 }
