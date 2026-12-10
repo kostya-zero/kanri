@@ -11,6 +11,7 @@ pub fn migrate_config(value: &mut toml::Value) -> Result<bool, ConfigError> {
     match version {
         "1" => {
             migrate_v1_to_v2(value)?;
+            migrate_v2_to_v3(value)?;
             Ok(true)
         }
         "2" => {
