@@ -1,4 +1,6 @@
-use crate::{cli::WorkspacesAddCommand, config::Config, platform};
+use std::{fs, path::Path};
+
+use crate::{cli::WorkspacesAddCommand, commands::workspaces, config::Config, platform};
 use anyhow::{Result, bail};
 
 pub fn handle_add(args: WorkspacesAddCommand) -> Result<()> {
@@ -7,7 +9,12 @@ pub fn handle_add(args: WorkspacesAddCommand) -> Result<()> {
         bail!("workspace '{}' already exists", args.name)
     }
 
-    config.workspaces.insert(args.name.clone(), args.path);
+    let absolute_path = fs::canonicalize(&args.path)?;
+    let workspace_path = Path::new(&absolute_path);
+    config.workspaces.insert(
+        args.name.clone(),
+        workspace_path.to_string_lossy().to_string(),
+    );
     config.save(platform::config_file())?;
     println!("Added workspace '{}'", args.name);
     Ok(())
