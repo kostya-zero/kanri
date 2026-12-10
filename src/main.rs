@@ -55,7 +55,7 @@ fn main() -> ExitCode {
     }
 
     if let Err(error) = run(cli.cmd) {
-        eprintln!("{} {error}", "error:".red().bold());
+        eprintln!("{} {error}", "error:".bright_red().bold());
         for cause in error.chain().skip(1) {
             for line in cause.to_string().lines() {
                 eprintln!("  {line}");

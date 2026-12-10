@@ -3,6 +3,10 @@ use anyhow::{Result, bail};
 
 pub fn handle_add(args: WorkspacesAddCommand) -> Result<()> {
     let mut config = Config::load(platform::config_file())?;
+    if config.workspaces.contains_key(&args.name) {
+        bail!("workspace '{}' already exists", args.name)
+    }
+
     config.workspaces.insert(args.name.clone(), args.path);
     config.save(platform::config_file())?;
     println!("Added workspace '{}'", args.name);
