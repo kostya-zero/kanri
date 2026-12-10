@@ -1,66 +1,73 @@
-use anyhow::{Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use colored::Colorize;
 
 use crate::{
     blueprints::{engine::BlueprintEngine, storage::Blueprints},
     cli::{CloneArgs, ListArgs, NewArgs, OpenArgs, RemoveArgs, RenameArgs},
     config::Config,
-    platform::{self},
-    print_error,
+    platform,
     program::{LaunchOptions, launch_program},
     terminal::is_terminal,
-    workspace::{CloneOptions, Workspace, WorkspaceError},
+    workspace::{CloneOptions, Workspace},
 };
 
 fn load_workspace(config: &Config, name: &str) -> Result<Workspace> {
     let path = config
         .workspaces
         .get(name)
-        .ok_or_else(|| anyhow!("Workspace '{name}' not found."))?;
-    Ok(Workspace::new(path, config.options.display_hidden)?)
+        .with_context(|| format!("workspace '{name}' not found"))?;
+    Workspace::new(path, config.options.display_hidden)
+        .with_context(|| format!("could not load workspace '{name}'"))
 }
 
 pub fn handle_new(args: NewArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
     let mut workspace = load_workspace(&config, &args.workspace)?;
 
-    let blueprint_obj: Option<(String, String)> = if let Some(blueprint_name) = args.blueprint {
-        let blueprint_code = Blueprints::read(&blueprint_name)?;
-        Some((blueprint_name, blueprint_code))
-    } else {
-        None
-    };
-    workspace.create(&args.name)?;
-
-    if let Some(blueprint) = blueprint_obj {
-        let project_dir = workspace
-            .get(&args.name)
-            .ok_or(WorkspaceError::ProjectNotFound)?;
-        let file_name = Blueprints::path(&blueprint.0)?
+    let project = format!("{}/{}", args.workspace, args.name);
+    let blueprint = if let Some(name) = args.blueprint {
+        let code = Blueprints::read(&name).with_context(|| {
+            format!("could not load blueprint '{name}' for project '{project}'")
+        })?;
+        let file_name = Blueprints::path(&name)?
             .file_name()
             .expect("blueprint path always ends with a file name")
             .to_string_lossy()
-            .to_string();
-        let engine = BlueprintEngine::init(project_dir, file_name, args.name.clone(), false)
-            .map_err(|e| anyhow!(e.to_string()))?;
-        println!(
-            "Running blueprint engine for '{}' blueprint...",
-            blueprint.0
-        );
-        if let mlua::Result::Err(e) = engine.run(&blueprint.1) {
-            print_error!("An error occurred in Lua engine: {}", e);
-            workspace.delete(&args.name)?;
-            bail!("Failed to generate project from blueprint. See Lua error above.")
+            .into_owned();
+        Some((name, file_name, code))
+    } else {
+        None
+    };
+    workspace
+        .create(&args.name)
+        .with_context(|| format!("could not create project '{project}'"))?;
+
+    if let Some((name, file_name, code)) = blueprint {
+        let project_dir = workspace
+            .get(&args.name)
+            .expect("creating a project adds it to the workspace");
+        let result = BlueprintEngine::init(project_dir, file_name, args.name.clone(), false)
+            .and_then(|engine| {
+                println!("Running blueprint engine for '{name}' blueprint...");
+                engine.run(&code)
+            });
+        if let Err(lua_error) = result {
+            let mut diagnostic = lua_error.to_string();
+            if let Err(cleanup_error) = workspace.delete(&args.name) {
+                diagnostic.push_str(&format!(
+                    "\ncould not remove incomplete project '{project}': {cleanup_error}"
+                ));
+            }
+            return Err(anyhow!(diagnostic)).with_context(|| {
+                format!("could not create project '{project}' from blueprint '{name}'")
+            });
         }
 
-        println!(
-            "Created {}/{} from blueprint '{}'",
-            args.workspace, args.name, blueprint.0
-        );
+        println!("Created {project} from blueprint '{name}'");
         return Ok(());
     }
 
-    println!("Created {}/{}", args.workspace, args.name);
+    println!("Created {project}");
 
     Ok(())
 }
@@ -76,7 +83,12 @@ pub fn handle_clone(args: CloneArgs) -> Result<()> {
 
     let projects = load_workspace(&config, &args.workspace)?;
 
-    projects.clone(&clone_options)?;
+    projects.clone(&clone_options).with_context(|| {
+        format!(
+            "could not clone repository into workspace '{}'",
+            args.workspace
+        )
+    })?;
 
     Ok(())
 }
@@ -87,7 +99,7 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
     let workspace = load_workspace(&config, &args.workspace)?;
     let path = workspace
         .get(&args.name)
-        .ok_or(WorkspaceError::ProjectNotFound)?;
+        .with_context(|| format!("project '{}/{}' not found", args.workspace, args.name))?;
 
     if args.path {
         println!("{}", path.to_string_lossy());
@@ -95,9 +107,11 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
     }
 
     if !is_terminal() {
-        return Err(anyhow!(
-            "Opening projects in non-interactive mode is not supported."
-        ));
+        bail!(
+            "cannot open project '{}/{}' in non-interactive mode",
+            args.workspace,
+            args.name
+        );
     }
 
     let profile = config.get_profile(&config.options.current_profile)?;
@@ -114,7 +128,9 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
 
     ensure!(
         !program.is_empty(),
-        "Required program is not specified in configuration file."
+        "{} is not configured for profile '{}'",
+        if args.shell { "shell" } else { "editor" },
+        config.options.current_profile
     );
 
     let launch_options = LaunchOptions {
@@ -128,7 +144,8 @@ pub fn handle_open(args: OpenArgs) -> Result<()> {
             .then(|| vec![("KANRI_SESSION".to_string(), "1".to_string())]),
     };
 
-    launch_program(launch_options)?;
+    launch_program(launch_options)
+        .with_context(|| format!("could not open project '{}/{}'", args.workspace, args.name))?;
     Ok(())
 }
 
@@ -136,10 +153,11 @@ pub fn handle_list(args: ListArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
 
     for (name, ws) in config.workspaces {
+        let workspace = Workspace::new(&ws, config.options.display_hidden)
+            .with_context(|| format!("could not load workspace '{name}'"))?;
         if !args.plain {
             println!("{}", name.bold());
         }
-        let workspace = Workspace::new(&ws, config.options.display_hidden)?;
         for project_name in workspace.get_names() {
             if args.plain {
                 println!("{name}/{project_name}");
@@ -156,7 +174,14 @@ pub fn handle_rename(args: RenameArgs) -> Result<()> {
     let config = Config::load(platform::config_file())?;
     let mut projects = load_workspace(&config, &args.workspace)?;
 
-    projects.rename(&args.old_name, &args.new_name)?;
+    projects
+        .rename(&args.old_name, &args.new_name)
+        .with_context(|| {
+            format!(
+                "could not rename project '{}/{}' to '{}'",
+                args.workspace, args.old_name, args.new_name
+            )
+        })?;
     println!(
         "Renamed {}/{} to {}/{}",
         args.workspace, args.old_name, args.workspace, args.new_name
@@ -169,10 +194,19 @@ pub fn handle_remove(args: RemoveArgs) -> Result<()> {
     let mut projects = load_workspace(&config, &args.workspace)?;
 
     if !args.yes {
-        bail!("Pass `--yes` flag to confirm.");
+        bail!(
+            "pass `--yes` to remove project '{}/{}'",
+            args.workspace,
+            args.name
+        );
     }
 
-    projects.delete(&args.name)?;
+    projects.delete(&args.name).with_context(|| {
+        format!(
+            "could not remove project '{}/{}'",
+            args.workspace, args.name
+        )
+    })?;
     println!("Removed {}/{}", args.workspace, args.name);
     Ok(())
 }

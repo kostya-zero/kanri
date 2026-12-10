@@ -1,24 +1,35 @@
-use std::{fs, process::exit};
+use std::{fs, process::ExitCode};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
+use colored::Colorize;
 use kanri::{
     cli::{Cli, Commands, ConfigCommands, ProfilesCommands, WorkspacesCommands},
     commands::{blueprints, config, profiles, root, workspaces},
     config::Config,
-    platform, print_error,
+    platform,
 };
 
 fn check_env() -> Result<()> {
     let config_path = platform::config_file();
     if !config_path.exists() {
         let default_config: Config = Config::default();
-        default_config.save(config_path)?;
+        default_config.save(&config_path).with_context(|| {
+            format!(
+                "could not create configuration file '{}'",
+                config_path.display()
+            )
+        })?;
     }
 
     let blueprints_dir = platform::blueprints_dir();
     if !blueprints_dir.exists() {
-        fs::create_dir_all(&blueprints_dir)?;
+        fs::create_dir_all(&blueprints_dir).with_context(|| {
+            format!(
+                "could not create blueprints directory '{}'",
+                blueprints_dir.display()
+            )
+        })?;
     }
 
     Ok(())
@@ -36,23 +47,33 @@ fn print_version() {
     println!("kanri {KANRI_VERSION} {KANRI_BUILD_MODE}");
 }
 
-fn main() {
+fn main() -> ExitCode {
     let cli = Cli::parse();
     if cli.version {
         print_version();
-        return;
+        return ExitCode::SUCCESS;
     }
 
-    if let Err(e) = check_env() {
-        print_error!("{e}");
-        exit(1);
+    if let Err(error) = run(cli.cmd) {
+        eprintln!("{} {error}", "error:".red().bold());
+        for cause in error.chain().skip(1) {
+            for line in cause.to_string().lines() {
+                eprintln!("  {line}");
+            }
+        }
+        return ExitCode::FAILURE;
     }
 
-    let Some(command) = cli.cmd else {
-        return;
+    ExitCode::SUCCESS
+}
+
+fn run(command: Option<Commands>) -> Result<()> {
+    check_env()?;
+    let Some(command) = command else {
+        return Ok(());
     };
 
-    let result = match command {
+    match command {
         Commands::New(args) => root::handle_new(args),
         Commands::Clone(args) => root::handle_clone(args),
         Commands::Open(args) => root::handle_open(args),
@@ -78,10 +99,5 @@ fn main() {
             WorkspacesCommands::Remove { name } => workspaces::handle_remove(&name),
         },
         Commands::Zen => root::handle_zen(),
-    };
-
-    if let Err(e) = result {
-        print_error!("{e}");
-        exit(1);
     }
 }

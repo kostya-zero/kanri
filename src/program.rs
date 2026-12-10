@@ -7,19 +7,19 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ProgramError {
-    #[error("Program not found: {0}")]
+    #[error("program not found: {0}")]
     ProgramNotFound(String),
 
-    #[error("Program was interrupted.")]
+    #[error("program was interrupted.")]
     ProcessInterrupted,
 
-    #[error("You don't have permission to run this program.")]
+    #[error("you don't have permission to run this program.")]
     NoPermission,
 
-    #[error("Program exited with non-zero status: {0}")]
+    #[error("program exited with non-zero status: {0}")]
     NonZeroExitCode(i32),
 
-    #[error("An unexpected error occurred: {0}")]
+    #[error("an unexpected error occurred: {0}")]
     UnexpectedError(String),
 }
 

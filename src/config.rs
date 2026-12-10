@@ -44,31 +44,31 @@ pub fn find_workspaces() -> Vec<(String, PathBuf)> {
 
 #[derive(Debug, Error)]
 pub enum ConfigError {
-    #[error("Failed to format configuration to TOML.")]
+    #[error("failed to format configuration to toml.")]
     FormatFailed,
 
-    #[error("Cannot read the configuration file.")]
+    #[error("cannot read the configuration file.")]
     ReadPermissionDenied,
 
-    #[error("Cannot write to the configuration file.")]
+    #[error("cannot write to the configuration file.")]
     WritePermissionDenied,
 
-    #[error("Cannot create missing directories.")]
+    #[error("cannot create missing directories.")]
     DirectoryCreationPermissionDenied,
 
-    #[error("Not enough space to write data to configuration file.")]
+    #[error("not enough space to write data to configuration file.")]
     StorageFull,
 
-    #[error("Cannot find configuration file.")]
+    #[error("cannot find configuration file.")]
     FileNotFound,
 
-    #[error("Configuration error: {0}")]
+    #[error("configuration error: {0}")]
     BadConfiguration(String),
 
-    #[error("Profile '{0}' was not found.")]
+    #[error("profile '{0}' was not found.")]
     ProfileNotFound(String),
 
-    #[error("File system error occurred: {0}")]
+    #[error(transparent)]
     FileSystemError(#[from] std::io::Error),
 }
 

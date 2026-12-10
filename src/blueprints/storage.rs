@@ -10,22 +10,22 @@ use crate::platform;
 
 #[derive(Debug, Error)]
 pub enum BlueprintsError {
-    #[error("Not enough permission to access directory with blueprints.")]
+    #[error("not enough permission to access directory with blueprints.")]
     PermissionDenied,
 
-    #[error("Failed to list files in directory.")]
+    #[error("failed to list files in directory.")]
     CannotReadDirectory,
 
-    #[error("Blueprint not found.")]
+    #[error("blueprint not found.")]
     NotFound,
 
-    #[error("Blueprint name cannot be empty.")]
+    #[error("blueprint name cannot be empty.")]
     EmptyName,
 
-    #[error("Blueprint name must not contain path separators.")]
+    #[error("blueprint name must not contain path separators.")]
     PathSeparatorInName,
 
-    #[error("An unexpected I/O error occurred: {source}")]
+    #[error(transparent)]
     IoError { source: std::io::Error },
 }
 

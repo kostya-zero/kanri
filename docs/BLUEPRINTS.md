@@ -61,7 +61,7 @@ kanri new projects my-app --blueprint rust
 kanri new projects my-app -b rust
 ```
 
-Kanri creates the project directory, then runs the blueprint inside that directory. If the blueprint cannot be found or the Lua script fails, Kanri reports the error and removes the newly created project directory.
+Kanri reads the blueprint before creating the project directory. If blueprint generation fails after creation, Kanri attempts to remove the incomplete project. The error on stderr names the project and blueprint, then shows the Lua diagnostic and any cleanup failure.
 
 ## Lua runtime
 

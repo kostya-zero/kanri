@@ -1,4 +1,4 @@
-use anyhow::{Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use std::{fs, path::Path};
 
 use crate::{
@@ -21,7 +21,10 @@ pub fn handle(command: BlueprintsCommands) -> Result<()> {
 
 fn handle_new(name: &str) -> Result<()> {
     let blueprint_path = Blueprints::path(name)?;
-    ensure!(!blueprint_path.exists(), "Blueprint already exists.");
+    ensure!(
+        !blueprint_path.exists(),
+        "blueprint '{name}' already exists"
+    );
 
     if let Some(parent) = blueprint_path.parent() {
         fs::create_dir_all(parent)?;
@@ -30,7 +33,8 @@ fn handle_new(name: &str) -> Result<()> {
     fs::write(
         &blueprint_path,
         "-- Write your blueprint here.\n-- Example: fs.write(\"README.md\", \"# New project\\n\")\n",
-    )?;
+    )
+    .with_context(|| format!("could not write blueprint '{name}'"))?;
 
     open_blueprint_in_editor(&blueprint_path)?;
     println!("Created blueprint '{name}'");
@@ -39,7 +43,7 @@ fn handle_new(name: &str) -> Result<()> {
 
 fn handle_edit(name: &str) -> Result<()> {
     let blueprint_path = Blueprints::path(name)?;
-    ensure!(blueprint_path.exists(), "Blueprint not found.");
+    ensure!(blueprint_path.exists(), "blueprint '{name}' not found");
 
     open_blueprint_in_editor(&blueprint_path)?;
     Ok(())
@@ -63,18 +67,18 @@ fn handle_list() -> Result<()> {
 }
 
 fn handle_check(name: &str) -> Result<()> {
-    let blueprint_code = Blueprints::read(name)?;
+    let blueprint_code =
+        Blueprints::read(name).with_context(|| format!("could not read blueprint '{name}'"))?;
     let file_name = Blueprints::path(name)?
         .file_name()
         .expect("blueprint path always ends with a file name")
         .to_string_lossy()
         .to_string();
 
-    let engine = BlueprintEngine::init(Path::new("."), file_name, "check", true)
-        .map_err(|e| anyhow!(e.to_string()))?;
-    if let mlua::Result::Err(e) = engine.check(&blueprint_code) {
-        bail!("Check failed: {}", e);
-    }
+    BlueprintEngine::init(Path::new("."), file_name, "check", true)
+        .and_then(|engine| engine.check(&blueprint_code))
+        .map_err(|error| anyhow!(error.to_string()))
+        .with_context(|| format!("could not check blueprint '{name}'"))?;
 
     println!("Blueprint '{name}' is valid");
 
@@ -83,9 +87,10 @@ fn handle_check(name: &str) -> Result<()> {
 
 fn handle_remove(name: &str) -> Result<()> {
     let blueprint_path = Blueprints::path(name)?;
-    ensure!(blueprint_path.exists(), "Blueprint not found.");
+    ensure!(blueprint_path.exists(), "blueprint '{name}' not found");
 
-    fs::remove_file(blueprint_path)?;
+    fs::remove_file(blueprint_path)
+        .with_context(|| format!("could not remove blueprint '{name}'"))?;
     println!("Removed blueprint '{name}'");
     Ok(())
 }
@@ -94,7 +99,7 @@ fn open_blueprint_in_editor(blueprint_path: &Path) -> Result<()> {
     let config = Config::load(platform::config_file())?;
     let profile = config.get_profile(&config.options.current_profile)?;
     if profile.editor.is_empty() {
-        bail!("Editor program name is not set in the configuration file.");
+        bail!("editor program name is not set in the configuration file.");
     }
 
     let mut editor_args = profile.editor_args.clone();
@@ -109,5 +114,6 @@ fn open_blueprint_in_editor(blueprint_path: &Path) -> Result<()> {
         env: None,
     };
 
-    Ok(launch_program(launch_options)?)
+    launch_program(launch_options)
+        .with_context(|| format!("could not open blueprint '{}'", blueprint_path.display()))
 }

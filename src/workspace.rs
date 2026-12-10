@@ -11,40 +11,40 @@ use thiserror::Error;
 /// Represents errors that can occur in the Workspace operations.
 #[derive(Debug, Error)]
 pub enum WorkspaceError {
-    #[error("Name is already taken.")]
+    #[error("name is already taken.")]
     AlreadyExists,
 
-    #[error("Directory with projects is not found.")]
+    #[error("directory with projects is not found.")]
     DirectoryNotFound,
 
-    #[error("Not enough permission to access directory with projects.")]
+    #[error("not enough permission to access directory with projects.")]
     PermissionDenied,
 
-    #[error("Provided path is not a directory.")]
+    #[error("provided path is not a directory.")]
     NotADirectory,
 
-    #[error("Project not found.")]
+    #[error("project not found.")]
     ProjectNotFound,
 
-    #[error("Invalid path to the projects directory: {0}.")]
+    #[error("invalid path to the projects directory: {0}.")]
     InvalidPath(String),
 
-    #[error("Failed to clone repository: {source}")]
+    #[error(transparent)]
     CloneFailed { source: ProgramError },
 
-    #[error("Project name cannot be empty.")]
+    #[error("project name cannot be empty.")]
     NameIsEmpty,
 
-    #[error("Project name contains invalid characters.")]
+    #[error("project name contains invalid characters.")]
     IllegalCharacter,
 
-    #[error("This name is not allowed.")]
+    #[error("this name is not allowed.")]
     IllegalName,
 
-    #[error("Project name cannot be a reserved name on Windows.")]
+    #[error("project name cannot be a reserved name on windows.")]
     WindowsReservedName,
 
-    #[error("An unexpected I/O error occurred: {source}")]
+    #[error(transparent)]
     IoError {
         #[from]
         source: std::io::Error,

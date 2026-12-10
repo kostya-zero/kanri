@@ -18,7 +18,7 @@ pub fn handle_edit() -> Result<()> {
     let profile = config.get_profile(&config.options.current_profile)?;
     let editor = profile.editor.clone();
     if editor.is_empty() {
-        bail!("Editor program name is not set in the configuration file.");
+        bail!("editor program name is not set in the configuration file.");
     }
 
     let mut editor_args = profile.editor_args.clone();
@@ -40,7 +40,7 @@ pub fn handle_reset(args: ConfigResetArgs) -> Result<()> {
     let path = platform::config_file();
     let mut config = Config::load(&path).unwrap_or_default();
     if !args.yes {
-        bail!("Pass `--yes` to confirm configuration reset.");
+        bail!("pass `--yes` to confirm configuration reset.");
     }
     config.reset();
     config.save(path)?;

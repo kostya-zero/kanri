@@ -1,14 +1,6 @@
 use std::io::IsTerminal;
 
 #[macro_export]
-macro_rules! print_error {
-    ($($arg:tt)*) => {{
-        use ::colored::Colorize;
-        eprintln!(" {}: {}", "Error".bright_red().bold(), format_args!($($arg)*));
-    }};
-}
-
-#[macro_export]
 macro_rules! print_title {
     ($($arg:tt)*) => {{
         use ::colored::Colorize;

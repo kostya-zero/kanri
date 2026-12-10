@@ -12,7 +12,7 @@ pub fn handle_new(args: ProfilesNewArgs) -> Result<()> {
     let mut config = Config::load(&config_path)?;
 
     if config.is_profile_exist(&args.name) {
-        bail!("Profile with the same name already exists.")
+        bail!("profile '{}' already exists", args.name);
     }
 
     let (editor, editor_args, editor_fork_mode) = match fork_editor_program(&args.editor) {
@@ -39,7 +39,7 @@ pub fn handle_set(name: &str) -> Result<()> {
     let mut config = Config::load(&config_path)?;
 
     if !config.is_profile_exist(name) {
-        bail!("Profile {name} not found.")
+        bail!("profile '{name}' not found");
     }
 
     config.options.current_profile = name.to_string();
@@ -85,15 +85,18 @@ pub fn handle_remove(args: ProfilesRemoveArgs) -> Result<()> {
     let mut config = Config::load(&config_path)?;
 
     if !config.is_profile_exist(&args.name) {
-        bail!("Profile {} not found.", args.name)
+        bail!("profile '{}' not found", args.name);
     }
 
     if config.options.current_profile == args.name {
-        bail!("Select another profile first before you can delete current one.")
+        bail!(
+            "switch to another profile before removing active profile '{}'",
+            args.name
+        );
     }
 
     if !args.yes {
-        bail!("Pass `--yes` to confirm profile removal.");
+        bail!("pass `--yes` to confirm profile removal.");
     }
 
     config.profiles.shift_remove(&args.name);

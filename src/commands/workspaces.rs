@@ -20,7 +20,7 @@ pub fn handle_list() -> Result<()> {
 pub fn handle_remove(name: &str) -> Result<()> {
     let mut config = Config::load(platform::config_file())?;
     if !config.workspaces.contains_key(name) {
-        bail!("workspace not found");
+        bail!("workspace '{name}' not found");
     }
     config.workspaces.swap_remove(name);
     config.save(platform::config_file())?;
