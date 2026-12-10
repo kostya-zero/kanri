@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use crate::{cli::WorkspacesAddCommand, commands::workspaces, config::Config, platform};
+use crate::{cli::WorkspacesAddCommand, config::Config, platform};
 use anyhow::{Result, bail};
 
 pub fn handle_add(args: WorkspacesAddCommand) -> Result<()> {
