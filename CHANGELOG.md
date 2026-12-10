@@ -1,6 +1,6 @@
 # Kanri Changelog
 
-## Unreleased
+## 0.13.0
 
 - Added named workspaces. Configure them in `[workspaces]` and pass the workspace as the first argument to `new`, `clone`, `open`, `rename`, and `remove`. These commands load only the selected workspace, so an unavailable workspace does not block commands targeting another one.
 - Added `kanri workspaces add <name> <path>`, `list`, and `remove <name>` to manage configured workspaces. 
